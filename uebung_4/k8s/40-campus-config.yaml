@@ -16,11 +16,10 @@ metadata:
   name: campus-config
   namespace: campus
 data:
-  # TODO 1d: Tragt die Werte ein. Die Namen der Services sind die Adressen im
-  # Cluster: modell (Port 8080), campus-mcp (Port 8000), zustand (Port 6379).
-  LLM_BASE_URL: ""
-  LLM_MODEL: ""
-  MCP_URL: ""
+  # Service-Namen lösen sich im Namespace campus über das Cluster-DNS auf.
+  LLM_BASE_URL: "http://modell:8080/v1"
+  LLM_MODEL: "qwen2.5-3b-q4"
+  MCP_URL: "http://campus-mcp:8000/mcp"
   HEUTE: "2026-11-03"                   # feste Uhr wie in Übung 3
   PROMPT: "prompts/agent.v1.yaml"
   # Teil 2: erst eintragen, wenn sitzung.py, memory.py und der MCP-Server

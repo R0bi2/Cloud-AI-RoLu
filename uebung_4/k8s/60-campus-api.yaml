@@ -21,11 +21,11 @@ metadata:
     app: campus-api
 spec:
   replicas: 1      # Teil 2: auf 2 erhöhen
-  # TODO 1c: Rollout-Strategie. Beim Update soll immer mindestens die
-  # gewünschte Zahl Pods bereit sein (strategy.rollingUpdate: maxSurge, maxUnavailable).
-  # Und: Eine Antwort des Agenten dauert auf CPU oft eine Minute. Wie lange
-  # darf ein Pod beim Beenden laufende Anfragen noch fertig machen?
-  # (spec.template.spec.terminationGracePeriodSeconds, Standard 30 s)
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
   selector:
     matchLabels:
       app: campus-api
@@ -34,21 +34,50 @@ spec:
       labels:
         app: campus-api
     spec:
+      # CPU-Inferenz kann lange dauern; laufende Anfragen dürfen abschließen.
+      terminationGracePeriodSeconds: 180
       containers:
         - name: api
           image: cnai-app:4.0
           imagePullPolicy: IfNotPresent
           args: ["api.py"]               # ENTRYPOINT im Dockerfile ist python
-          # TODO 1c: Umgebung. Alle Einträge aus der ConfigMap campus-config,
-          # dazu LLM_API_KEY aus dem Secret llm-key und PYTHONUNBUFFERED=1,
-          # damit print() sofort im Log erscheint.
+          envFrom:
+            - configMapRef:
+                name: campus-config
+          env:
+            - name: LLM_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: llm-key
+                  key: LLM_API_KEY
+            - name: PYTHONUNBUFFERED
+              value: "1"
           ports:
             - containerPort: 8001
               name: http
-          # TODO 1c: Readiness-Probe auf /bereit, Liveness-Probe auf /health.
-          # Lest in api.py nach, was die beiden prüfen. Warum prüft keine von
-          # beiden, ob der Model Server antwortet?
-          # TODO 1c: Requests und Limits
+          # /health prüft den Prozess, /bereit ab Teil 2 zusätzlich Valkey.
+          # Ein Modellneustart soll diese API-Pods nicht aus dem Service nehmen.
+          readinessProbe:
+            httpGet:
+              path: /bereit
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
 ---
 apiVersion: v1
 kind: Service

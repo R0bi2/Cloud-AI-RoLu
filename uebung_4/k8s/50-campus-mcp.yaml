@@ -30,16 +30,33 @@ spec:
         - name: campus-mcp
           image: cnai-campus-mcp:4.0
           imagePullPolicy: IfNotPresent
-          # TODO 1b: alle Einträge der ConfigMap campus-config als
-          # Umgebungsvariablen übernehmen (envFrom). Der Server braucht HEUTE,
-          # ab Teil 2 auch REDIS_URL.
+          envFrom:
+            - configMapRef:
+                name: campus-config
           ports:
             - containerPort: 8000
               name: mcp
-          # TODO 1b: Readiness- und Liveness-Probe. In VL 9 gab es nur
-          # tcpSocket. Ab Teil 2 hat euer Server einen Endpunkt /health
-          # (TODO 2c), dann ist eine httpGet-Probe besser. Warum?
-          # TODO 1b: Requests und Limits
+          # Teil 1: Der unveränderte Übung-3-Server hat noch kein /health.
+          # Teil 2 ersetzt TCP durch einen HTTP-Test inklusive Valkey-Ping.
+          readinessProbe:
+            tcpSocket:
+              port: mcp
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
+          livenessProbe:
+            tcpSocket:
+              port: mcp
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
 ---
 apiVersion: v1
 kind: Service

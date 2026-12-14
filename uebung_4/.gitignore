@@ -3,3 +3,6 @@ __pycache__/
 # Teil 4: Checkpoints und Langzeit-Memory enthalten eure Unterhaltungen
 sitzungen/
 memory.json
+# Lokale Modellanfrage und Vorbereitungsdaten
+anfrage.json
+.vorbereitung/

@@ -31,15 +31,37 @@ spec:
         - name: llama-server
           image: ghcr.io/ggml-org/llama.cpp:server-b12407
           imagePullPolicy: IfNotPresent
-          # TODO 1a (Argumente): wie in VL 10, aber
-          #   -m /models/qwen2.5-3b-instruct-q4_k_m.gguf
-          #   --alias qwen2.5-3b-q4          (das wird LLM_MODEL in der ConfigMap)
-          #   --parallel 4 und --ctx-size so, dass jeder Slot 4096 Token bekommt
-          #   --host, --port 8080, --threads 4, --metrics, --cache-ram 512
-          args: []
-          # TODO 1a (API-Key): llama-server liest den Key aus der Umgebungs-
-          # variablen LLAMA_API_KEY (siehe llama-server --help). Holt ihn mit
-          # valueFrom.secretKeyRef aus dem Secret llm-key, Schlüssel LLM_API_KEY.
+          # Vier Slots teilen 16384 Kontext-Token: 4096 pro paralleler Anfrage.
+          # F16 für K/V macht die Speicherrechnung im README reproduzierbar.
+          args:
+            - "--model"
+            - "/models/qwen2.5-3b-instruct-q4_k_m.gguf"
+            - "--alias"
+            - "qwen2.5-3b-q4"
+            - "--host"
+            - "0.0.0.0"
+            - "--port"
+            - "8080"
+            - "--parallel"
+            - "4"
+            - "--ctx-size"
+            - "16384"
+            - "--threads"
+            - "4"
+            - "--cache-type-k"
+            - "f16"
+            - "--cache-type-v"
+            - "f16"
+            - "--cache-ram"
+            - "512"
+            - "--jinja"
+            - "--metrics"
+          env:
+            - name: LLAMA_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: llm-key
+                  key: LLM_API_KEY
           ports:
             - containerPort: 8080
               name: http
@@ -47,11 +69,35 @@ spec:
             - name: modelle
               mountPath: /models
               readOnly: true
-          # TODO 1a (Ressourcen): Requests und Limits für CPU und Speicher.
-          # Rechnet vorher: Gewichte (Dateigröße), KV-Cache (Log beim Start:
-          # "CPU KV buffer size"), Puffer. Begründet eure Werte im README.
-          # TODO 1a (Probes): Startup-, Readiness- und Liveness-Probe auf /health.
-          # Wie lange darf das Laden des 3B-Modells höchstens dauern?
+          resources:
+            requests:
+              cpu: "2"
+              memory: 4Gi
+            limits:
+              cpu: "4"
+              memory: 5Gi
+          # Bis zu 5 Minuten Ladezeit; erst danach laufen die anderen Probes.
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
       volumes:
         - name: modelle
           persistentVolumeClaim:
