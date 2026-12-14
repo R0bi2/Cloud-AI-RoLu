@@ -2,7 +2,7 @@
 
 **Der Campus-Assistent im Cluster · Cloud-native AI · WS 2026/27**
 
-Lösungen zur [Aufgabe](uebung_4.md) · Stand: 14.12.2026.
+Lösungen zur Aufgabe · Stand: 14.12.2026.
 
 ## Start
 
@@ -40,29 +40,31 @@ kubectl rollout status deployment/campus-api --timeout=180s
 
 Der Key bleibt im Secret. Images haben feste Tags, der Modelldownload eine feste Revision und SHA256-Prüfsumme. Codeänderungen brauchen neue Image-Tags.
 
+Für den Zugriff vom Rechner die API in einem eigenen Terminal weiterleiten. Dieses Terminal offen lassen:
+
+```powershell
+kubectl --context kind-cnai -n campus port-forward service/campus-api 8001:8001
+```
+
+Die API ist dann unter `http://localhost:8001` erreichbar. Die Weiterleitung nur einmal starten; Port 8001 darf nicht bereits durch einen anderen Prozess belegt sein.
+
 ## Teil 1 · Das System im Cluster
 
 ### 1. Was ist aus den Services in Compose geworden?
 
 <div style="border: 2px solid green; padding: 12px; border-radius: 6px;">
 
-Modell, API und MCP laufen zunächst mit je einer Replika im Namespace `campus`. Sitzungen und Memory liegen noch in lokalen Dateien, Buchungen im Arbeitsspeicher des MCP-Servers.
+| Bisher in Compose | Kubernetes in Teil 1 | Was sich ändert |
+|---|---|---|
+| `ollama` | Deployment und Service `modell` | llama-server übernimmt die Modellanfragen; Ollama entfällt. |
+| `modell-laden` | Job `modell-download` | Lädt die GGUF-Modelldatei einmalig herunter. |
+| Volume `cnai-ollama-modelle` | PVC `modelle` | Fordert dauerhaften Speicher für die Gewichte an; das Ollama-Volume entfällt. |
+| `campus-mcp` | Deployment und Service `campus-mcp` | Stellt die Campus-Werkzeuge im Cluster bereit. |
+| Kurzlebige `app`-Aufrufe | Deployment und Service `campus-api` | Der Agent läuft als dauerhafter HTTP-Dienst. `frag.py` ist der Client auf dem Rechner. |
+| `.env` | ConfigMap `campus-config` und Secret `llm-key` | Allgemeine Konfiguration und Modell-Key werden getrennt gespeichert. |
+| Quellcode-Bind-Mounts | Gebaute Images `cnai-app:4.0` und `cnai-campus-mcp:4.0` | Der Code steckt im Image und wird nicht mehr vom Rechner eingebunden. |
 
-| Compose aus Übung 3 | Teil 1 im Cluster |
-|---|---|
-| `ollama` | Deployment und Service `modell` mit llama-server |
-| `modell-laden` mit `ollama pull` | Download-Job `modell-download`, feste GGUF-Revision und SHA256 |
-| Docker-Volume `cnai-ollama-modelle` | Eigenes PVC `modelle`, 3 GiB; Ollama-Volume wird hier nicht benutzt |
-| `campus-mcp` | Deployment und Service `campus-mcp`, eine Replika |
-| Kurzlebige `app`-CLI | Deployment und Service `campus-api`, Client `frag.py` auf Windows |
-| `.env` | ConfigMap `campus-config` plus Secret `llm-key` |
-| Quellcode-Bind-Mounts | Versionierte Images `cnai-app:4.0` und `cnai-campus-mcp:4.0` |
-
-Die Agent-Schleife und die Bestätigungslogik aus Übung 3 blieben unverändert.
-
-Die Konfiguration steht in [20-modell.yaml](k8s/20-modell.yaml), [40-campus-config.yaml](k8s/40-campus-config.yaml), [50-campus-mcp.yaml](k8s/50-campus-mcp.yaml) und [60-campus-api.yaml](k8s/60-campus-api.yaml). Die ConfigMap enthält Service-Adressen, Modellalias und Übungsdatum. Innerhalb des Clusters werden `modell` und `campus-mcp` angesprochen; `localhost` würde auf den eigenen Container zeigen. Der Modell-Key liegt im Secret `llm-key`: Der Server liest ihn als `LLAMA_API_KEY`, die App als `LLM_API_KEY`.
-
-Für API und MCP wurden die Images mit Tag `4.0` gebaut und in kind geladen.
+Modell, API und MCP laufen in Teil 1 zunächst mit je einer Replika.
 
 </div>
 
@@ -70,29 +72,35 @@ Für API und MCP wurden die Images mit Tag `4.0` gebaut und in kind geladen.
 
 <div style="border: 2px solid green; padding: 12px; border-radius: 6px;">
 
-| Deployment | CPU Request / Limit | RAM Request / Limit |
-|---|---|---|
-| Modell | 2 / 4 CPU | 4 / 5 GiB |
-| API | 100m / 1 CPU | 256 / 512 MiB |
-| MCP | 100m / 500m CPU | 128 / 256 MiB |
+#### Wie groß sind die Modellgewichte?
 
-Requests bestimmen die Einplanung auf dem Node, Limits begrenzen den Verbrauch. Das Modell nutzt vier Threads bei bis zu vier CPU-Zeitäquivalenten; API und MCP brauchen vor allem Kapazität für Netzwerkzugriffe und Ablaufsteuerung.
+Die GGUF-Datei belegt **2.104.932.768 Bytes, also rund 1,96 GiB**.
 
-Die Gewichte belegen **2.104.932.768 Bytes, rund 1,96 GiB**. Aus den [Qwen-Modellabmessungen](https://huggingface.co/Qwen/Qwen2.5-3B-Instruct/raw/main/config.json) und F16 für Key und Value ergibt sich:
+#### Wie groß ist der KV-Cache?
+
+Das Modell hat 36 Schichten, zwei KV-Köpfe und eine Kopfdimension von `2048 / 16 = 128`. Wir verwenden F16, also zwei Bytes pro Wert, und insgesamt 16384 Kontext-Token über vier Slots. Für Key und Value ergibt sich:
 
 ```text
-Kopfdimension = 2048 / 16 = 128
-KV = 2 × 36 Schichten × 2 KV-Köpfe × 128 × 16384 Token × 2 Byte
-   = 603979776 Byte = 576 MiB, also 144 MiB je Slot
+KV = 2 × 36 × 2 × 128 × 16384 × 2 Byte
+   = 603979776 Byte = 576 MiB
+   = 144 MiB je Slot mit 4096 Kontext-Token
 ```
 
-Das Startlog bestätigt vier Slots mit je 4096 Kontext-Token. Die 576 MiB sind berechnet, nicht aus dem Log abgelesen. Q4_K_M beschreibt die Gewichte; der KV-Cache verwendet F16. Rechenpuffer, Runtime und der auf 512 MiB begrenzte Prompt-Cache brauchen zusätzlich Speicher; siehe [llama-server-Parameter](https://github.com/ggml-org/llama.cpp/blob/b12407/tools/server/README.md).
+Das ist ein berechneter Wert aus der Modellkonfiguration. Q4_K_M beschreibt die Gewichte; der KV-Cache bleibt hier F16.
 
-Beim ersten Start lagen `anon` bei 1.992.998.912 und `file` bei 1.913.946.112 Bytes, `memory.current` bei **3,66 GiB**. Unter Agentenlast wurden **3,86 GiB** beobachtet. Deshalb haben wir den Request von 3 auf **4 GiB** und das Limit von 4 auf **5 GiB** erhöht. Für den Wechsel wurde der alte Modell-Pod zuerst beendet, damit nicht zwei große Modelle gleichzeitig laden.
+#### Wie viel RAM wurde tatsächlich benötigt?
 
-Nach einem Neustart mit warmem Dateicache zeigte die neue cgroup nur **2,08 GiB**. Gemeinsam genutzte Dateiseiten können einer anderen cgroup zugerechnet sein; der niedrigere Wert reicht daher nicht zur Dimensionierung. Das erklärt die [Kernel-Dokumentation zur Memory Ownership](https://docs.kernel.org/admin-guide/cgroup-v2.html#memory-ownership).
+Beim ersten Start wurden `anon=1.992.998.912` und `file=1.913.946.112` Bytes gemessen; `memory.current` lag bei **3,66 GiB**. Unter Agentenlast stieg der beobachtete Höchststand auf **3,86 GiB**. Neben Gewichten und KV-Cache brauchen Rechenpuffer, Runtime und der auf 512 MiB begrenzte Prompt-Cache zusätzlichen Speicher.
 
-`anon` und `file` erfassen große Teile des Verbrauchs; `memory.current` enthält zusätzlich weitere Speicherarten.
+Ein späterer warmer Neustart zeigte nur 2,08 GiB. Dateiseiten können einer anderen cgroup zugerechnet sein; deshalb verwenden wir den höheren ersten Lauf zur Dimensionierung.
+
+#### Welche Requests und Limits haben wir gewählt und warum?
+
+Für das Modell haben wir **4 GiB RAM als Request und 5 GiB als Limit** gewählt. Der gemessene Höchststand von 3,86 GiB ließ beim ursprünglichen 4-GiB-Limit kaum Reserve. Der Request berücksichtigt den normalen Bedarf, das höhere Limit lässt Platz für zusätzlichen Verbrauch unter Last.
+
+Bei der CPU sind es **2 als Request und 4 als Limit**, passend zu den vier Modellthreads. Requests bestimmen die Einplanung auf dem Node; Limits begrenzen den Verbrauch.
+
+Messbelege: [Start und Last](messungen/teil1_speicher_2026-12-13.csv), [erster Ressourcenstand](messungen/teil1_ressourcen_vorher_2026-12-13.json), [angepasste Ressourcen](messungen/teil1_ressourcen_nachher_2026-12-13.json).
 
 </div>
 
@@ -100,33 +108,9 @@ Nach einem Neustart mit warmem Dateicache zeigte die neue cgroup nur **2,08 GiB*
 
 <div style="border: 2px solid green; padding: 12px; border-radius: 6px;">
 
-Die Startup-Probe des Modells erlaubt mit 60 Versuchen alle fünf Sekunden etwa fünf Minuten Ladezeit. Bis sie erfolgreich ist, bleiben Readiness und Liveness ausgesetzt. Danach steuert Readiness die Aufnahme in den Service; wiederholte Liveness-Fehler lösen einen Neustart aus. Siehe [Kubernetes-Probes](https://kubernetes.io/docs/concepts/workloads/pods/probes/).
+**Würde die API-Readiness auch das Modell prüfen, könnten bei dessen Neustart alle API-Pods gleichzeitig aus dem Service fallen.** Dann wären sogar gespeicherte Verläufe unerreichbar, obwohl die API selbst und Valkey noch laufen.
 
-Die API prüft mit `/health` nur das Prozessleben. `/bereit` prüft zusätzlich den Zustandsspeicher, sobald Valkey in Teil 2 eingerichtet ist. Würde sie auch das gemeinsame Modell prüfen, könnten bei dessen Neustart alle API-Pods gleichzeitig aus dem Service fallen; selbst gespeicherte Verläufe wären darüber unerreichbar. Modellfragen können währenddessen trotzdem scheitern.
-
-MCP wird hier per TCP-Port 8000 geprüft. Eine erfolgreiche Probe sagt noch nicht, ob eine Buchung fachlich richtig ist.
-
-Beim API-Rollout erlauben `maxSurge: 1` und `maxUnavailable: 0` zunächst einen zusätzlichen bereiten Pod. Die Beendigungsfrist von 180 Sekunden gibt laufenden Anfragen Zeit zum Abschluss.
-
-#### Prüfprotokoll vom 13.12.2026
-
-**12 von 12 technischen Integrationsprüfungen erfolgreich.** Das bewertet HTTP, Authentifizierung und Ablauf, nicht automatisch jede Fachantwort.
-
-| Prüfung | Beobachtung |
-|---|---|
-| Modell `/health` | 200 |
-| `/v1/models` ohne / mit Key | 401 / 200, Alias korrekt |
-| API `/health` und `/bereit` | 200, `speicher: dateien` |
-| MCP | `raeume_auflisten`, `raum_frei`, `raum_buchen`, `mensa_speiseplan` verfügbar |
-| „Mensa heute“ | Ablauf fertig nach 43,87 s; fachlich falsch wegen Datum `2023-04-05` |
-| Explizit `2026-11-03` | Richtiger Dienstagsspeiseplan, 43,32 s nach Modellneustart |
-| Raum O-108, 06.11., 14:00 | Frei, richtige Werkzeugargumente; 10,49 s |
-| Buchungswunsch | Wartet auf Bestätigung; Argumente vor Ausführung geprüft; 7,69 s |
-| Bestätigen | Erfolgreiches `raum_buchen`, Status fertig; 5,66 s |
-| Verlauf / erneute Bestätigung | Verlauf vorhanden / HTTP 409 |
-| Abschließender Clusterstand | Alle drei Deployments 1/1, keine Containerneustarts in den aktuellen Pods |
-
-Rohdaten: [HTTP- und Ablaufprüfung](messungen/teil1_pruefung_2026-12-13.json), [explizite Mensafrage](messungen/teil1_mensa_iso_2026-12-13.json), [Buchung im MCP-Server](messungen/teil1_raum_nach_buchung_2026-12-13.txt), [Speicher unter Anfragen](messungen/teil1_speicher_2026-12-13.csv), [erster Ressourcenstand](messungen/teil1_ressourcen_vorher_2026-12-13.json), [finaler Ressourcenstand](messungen/teil1_ressourcen_nachher_2026-12-13.json), [Startlog initial](messungen/teil1_modellstart_2026-12-13.txt), [Startlog final](messungen/teil1_modellstart_final_2026-12-13.txt), [Clusterstatus](messungen/teil1_cluster_2026-12-13.txt).
+Deshalb prüft `/bereit` den für Sitzungen benötigten Zustandsspeicher, ab Teil 2 also Valkey. `/health` prüft nur den API-Prozess. Modellfragen können während eines Modellneustarts trotzdem scheitern; die übrigen API-Funktionen bleiben erreichbar.
 
 </div>
 
@@ -136,18 +120,9 @@ Rohdaten: [HTTP- und Ablaufprüfung](messungen/teil1_pruefung_2026-12-13.json), 
 
 <div style="border: 2px solid green; padding: 12px; border-radius: 6px;">
 
-API und MCP laufen jetzt mit je zwei Replikas und nutzen Valkey als gemeinsamen Speicher. Valkey hat eine Replika mit eigenem PVC, 50m CPU-Request und 64/256 MiB RAM-Request/-Limit; ein CPU-Limit ist in der Vorlage nicht gesetzt. Beide Images wurden für diesen Teil auf `4.1.1` aktualisiert.
+**Vorher bestanden 4 von 8 Prüfungen, nach der Umstellung 8 von 8.**
 
-`sitzung.py` und `memory.py` speichern JSON über den vorhandenen Client aus `speicher.py`. MCP nutzt einen eigenen Redis-Client. Ohne konfigurierte URL bleibt der lokale Speicher erhalten. Fällt ein konfigurierter Valkey aus, wird nicht auf abweichende lokale Daten ausgewichen.
-
-| Schlüssel | Inhalt |
-|---|---|
-| `sitzung:<id>` | Vollständiger Checkpoint, einschließlich offener Aktion |
-| `memory` | Gemeinsame Faktenliste |
-| `sperre:<id>` | Sitzungssperre mit Eigentümer-Token und 180 Sekunden TTL |
-| `buchung:<raum>:<datum>:<uhrzeit>` | Name der Person oder Gruppe |
-
-[`SET ... NX`](https://valkey.io/commands/set/) trägt eine Buchung nur ein, wenn der Schlüssel noch frei ist. Derselbe Name am selben Slot erhält erneut Erfolg, ein anderer Name einen Fehler; der feste Stundenplan wird vorher geprüft. MCP läuft mit `stateless_http=True`, `/health` prüft Valkey (bei Ausfall HTTP 503), und `/zuruecksetzen` löscht auch `buchung:*`. Die ConfigMap setzt `REDIS_URL`; neue Image-Tags starten die Pods mit dieser Umgebung neu. Eine ConfigMap-Änderung allein aktualisiert laufende Pods nicht.
+#### Welche Prüfungen scheitern und warum?
 
 | Prüfung | Vorher | Änderung beziehungsweise Ergebnis danach |
 |---|---|---|
@@ -159,6 +134,18 @@ API und MCP laufen jetzt mit je zwei Replikas und nutzen Valkey als gemeinsamen 
 | Buchung überall sichtbar | OK bei einem MCP-Pod | Gemeinsame Buchungen funktionieren jetzt auch mit zwei MCP-Pods |
 | Gleiche Buchung wiederholen | Dict meldet den Slot bereits als belegt | Gleiche Argumente liefern idempotenten Erfolg |
 | Anderer Name am belegten Slot | OK | Weiterhin Fehler, kein Überschreiben |
+
+#### Was haben wir am Zustandsspeicher geändert?
+
+API und MCP wurden auf je zwei Replikas skaliert. Sitzungen und Memory liegen jetzt als JSON in Valkey, Buchungen unter `buchung:<raum>:<datum>:<uhrzeit>`. So sehen beide API- und MCP-Replikas denselben Zustand. Ohne `REDIS_URL` bleibt der lokale Speicher erhalten; bei Ausfall eines konfigurierten Valkey wird nicht auf lokale Ersatzdaten ausgewichen. Die globale Memory-Liste hat keine zusätzliche Sperre für Änderungen aus verschiedenen Sitzungen.
+
+`SET NX` belegt einen freien Buchungsschlüssel atomar. Derselbe Name am selben Slot erhält erneut Erfolg, ein anderer Name einen Fehler; der feste Stundenplan wird vorher geprüft. Die ConfigMap setzt `REDIS_URL`, neue Images mit Tag `4.1.1` starten die Pods mit dieser Umgebung. Eine ConfigMap-Änderung allein aktualisiert laufende Pods nicht.
+
+#### Was passiert mit zwei MCP-Replikas?
+
+Vorher trat `Session terminated` auf, beim Beenden außerdem dreimal `Session termination failed: 404`. Die zu `Mcp-Session-Id` gehörende Protokollsitzung lag nur im jeweiligen MCP-Prozess und fehlte bei der anderen Replika. Mit `stateless_http=True` liefen danach alle acht Werkzeuglisten-Abrufe ohne Fehler. Der neue Endpunkt `/health` pingt Valkey (bei Ausfall 503), und `/zuruecksetzen` löscht auch `buchung:*`.
+
+#### Testausgaben vor und nach der Umstellung
 
 Originalausgabe vor der Umstellung:
 
@@ -194,8 +181,6 @@ Originalausgabe nach der Umstellung:
 8 von 8 Prüfungen bestanden.
 ```
 
-Mit zwei alten MCP-Replikas trat `Session terminated` auf, beim Beenden außerdem dreimal `Session termination failed: 404`. Die zu `Mcp-Session-Id` gehörende Protokollsitzung lag nur im jeweiligen MCP-Prozess und fehlte bei der anderen Replika. Mit `stateless_http=True` liefen danach alle acht Werkzeuglisten-Abrufe ohne Fehler.
-
 Nachweise: [Replika-Test vorher](messungen/teil2_replika_vorher_2026-12-13.txt), [Replika-Test nachher](messungen/teil2_replika_nachher_2026-12-13.txt), [MCP-Abrufe vorher](messungen/teil2_mcp_sitzungen_vorher_2026-12-13.txt), [MCP-Abrufe nachher](messungen/teil2_mcp_sitzungen_nachher_2026-12-13.txt), [Clusterstatus](messungen/teil2_cluster_2026-12-13.txt).
 
 </div>
@@ -204,7 +189,17 @@ Nachweise: [Replika-Test vorher](messungen/teil2_replika_vorher_2026-12-13.txt),
 
 <div style="border: 2px solid green; padding: 12px; border-radius: 6px;">
 
-Die Sperre verhindert, dass zwei Replikas dieselbe Sitzung gleichzeitig bearbeiten und beide die offene Aktion ausführen. Ohne sie können etwa Doppelklick und Retry zwei Bestätigungen auslösen. Beim Setzen erhält sie 180 Sekunden TTL; nach einem Absturz wird die Sitzung nach der verbleibenden Zeit wieder frei. Beim normalen Freigeben wird der Eigentümer-Token geprüft, damit keine inzwischen neu vergebene Sperre gelöscht wird.
+#### Wozu dient die Sperre?
+
+Sie verhindert, dass zwei Replikas dieselbe Sitzung gleichzeitig bearbeiten und beide die offene Aktion ausführen.
+
+#### Was würde ohne Sperre passieren?
+
+Doppelklick oder Retry könnten zwei Bearbeitungen derselben Bestätigung auslösen.
+
+#### Warum verfällt sie nach 180 Sekunden?
+
+Die TTL wird beim Setzen der Sperre festgelegt. Stirbt der Pod, wird die Sitzung nach der verbleibenden Zeit wieder frei, auch wenn der Pod die Sperre nicht mehr selbst löschen kann.
 
 </div>
 
@@ -212,7 +207,17 @@ Die Sperre verhindert, dass zwei Replikas dieselbe Sitzung gleichzeitig bearbeit
 
 <div style="border: 2px solid green; padding: 12px; border-radius: 6px;">
 
-Für die Demo erkennen wir eine Wiederholung an demselben Namen und Slot und bestätigen die bestehende Buchung. Gleiche Namen können aber verschiedene Personen oder Absichten meinen. Ein Schlüssel aus der `tool_call_id` würde stattdessen den einzelnen Werkzeugaufruf kennzeichnen: Schlüssel und Ergebnis werden gespeichert, und ein Retry derselben ID erhält das gespeicherte Ergebnis zurück.
+#### Was erkennen wir als Wiederholung?
+
+Derselbe Name am selben Slot bestätigt die bestehende Buchung, statt eine weitere anzulegen.
+
+#### Wo liegt die Grenze?
+
+Gleiche Namen können verschiedene Personen oder Absichten meinen.
+
+#### Wie würde eine tool_call_id helfen?
+
+Sie kennzeichnet den einzelnen Werkzeugaufruf. Wir würden ID und Ergebnis speichern; ein Retry derselben ID erhält dann das gespeicherte Ergebnis zurück.
 
 </div>
 
@@ -220,9 +225,9 @@ Für die Demo erkennen wir eine Wiederholung an demselben Namen und Slot und bes
 
 <div style="border: 2px solid green; padding: 12px; border-radius: 6px;">
 
-`ReadWriteOnce` erlaubt Schreibzugriff von einem Node, auch durch mehrere Pods auf diesem Node. Auf unserem kind-Node würde das funktionieren. Für gleichzeitig auf mehrere Nodes verteilte Replikas reicht dieser Zugriffsmodus nicht; eine gemeinsame JSON-Datei würde außerdem konkurrierende Schreibzugriffe nicht lösen. Siehe [Kubernetes-Zugriffsmodi](https://kubernetes.io/docs/concepts/storage/persistent-volumes/#access-modes).
+**In kind laufen die Pods auf demselben Node. Deshalb können sie dasselbe ReadWriteOnce-Volume verwenden.**
 
-Valkey bleibt mit einer Replika ein gemeinsamer Ausfallpunkt. Das globale Memory wird als ganze Liste geschrieben; die Sperre pro Sitzung schützt daher keine gleichzeitigen Memory-Änderungen aus verschiedenen Sitzungen.
+`ReadWriteOnce` erlaubt Schreibzugriff von einem Node, auch durch mehrere Pods auf diesem Node. Auf verschiedene Nodes verteilte Replikas könnten damit nicht gleichzeitig schreiben. Eine gemeinsame JSON-Datei würde außerdem die konkurrierenden Schreibzugriffe nicht regeln.
 
 </div>
 
@@ -234,17 +239,23 @@ Alle Versuche liefen am 13.12.2026 im lokalen kind-Cluster. Der mitgelieferte Be
 
 <div style="border: 2px solid green; padding: 12px; border-radius: 6px;">
 
-| Versuch | Tatsächliche Beobachtung | Auswirkung auf die Person |
-|---|---|---|
-| Beide API-Pods gelöscht | Ersatz-Pods nach etwa 8 Sekunden bereit; Beobachter: 342 erfolgreiche Abfragen, 9 Fehler | Kurz keine Verbindung; offene Buchung danach auf neuem Pod bestätigbar |
-| Valkey-Pod gelöscht | AOF vom selben PVC geladen; alle sieben vorhandenen Sitzungs-/Buchungswerte vor und nach dem Neustart identisch | `/health` 179-mal erfolgreich, aber ein `/bereit`-Abruf 503; offene Buchung danach bestätigbar |
-| Bearbeitenden API-Pod hart gelöscht | Client: `RemoteDisconnected`; Checkpoint `laeuft` mit zwei Werkzeugergebnissen; Sperre noch 168 Sekunden | Anfrage abgebrochen, sofortiges Fortsetzen 409; nach TTL-Ablauf Fortsetzen auf anderem Pod erfolgreich |
+#### Was bleibt nach dem Löschen beider API-Pods erhalten?
 
-Vor dem Löschen warteten die Testbuchungen für O-108 am 06.11.2026 um 11:30 und 15:45 auf Bestätigung. Sie blieben nach API- und Valkey-Neustart erhalten. Valkey lud seine AOF vom PVC; Memory war in diesem Versuch noch leer. Der geordnete Neustart belegt keine verlustfreie Wiederherstellung bei jedem harten Ausfall.
+Die offene Buchung blieb in Valkey gespeichert und ließ sich danach auf einem neuen Pod bestätigen. Die Ersatz-Pods waren nach etwa acht Sekunden bereit. Der Beobachter sah 342 erfolgreiche Gesundheitsabfragen und neun Fehler: Der Zustand blieb erhalten, es gab aber eine kurze Unterbrechung.
 
-Für den harten Abbruch haben wir einen bekannten API-Pod direkt über seine IP angesprochen und während der Antwortgenerierung gelöscht. Mensa- und Raumergebnis waren bereits gespeichert, die Schlussantwort fehlte noch. Nach Ablauf der Sperre konnte ein anderer Pod daraus in **23,39 Sekunden** eine fertige Antwort erzeugen. Im Checkpoint standen danach zwei Modellaufrufe und zwei Werkzeugergebnisse. Der Gesundheitsbeobachter sah 357 erfolgreiche Abfragen, obwohl die einzelne laufende Anfrage abgebrochen war.
+#### Was passiert beim Löschen des Valkey-Pods?
 
-Nach `SIGKILL` wird der `finally`-Block nicht mehr ausgeführt; die Sperre bleibt bis zum TTL-Ablauf bestehen. `--fortsetzen` arbeitet am letzten Checkpoint weiter. Vor dem ersten Checkpoint kann die neue Frage noch fehlen; außerdem wird die 180-Sekunden-Sperre bei langen Anfragen nicht verlängert.
+Valkey lud die AOF vom selben Volume. Alle sieben gespeicherten Sitzungs-/Buchungswerte blieben gleich, auch die offene Buchung ließ sich danach bestätigen. Der Beobachter sah 179 erfolgreiche `/health`-Abfragen; ein `/bereit`-Abruf lieferte 503. Memory war in diesem Versuch noch leer. Der geordnete Neustart belegt keine verlustfreie Wiederherstellung bei jedem harten Ausfall.
+
+#### Was passiert beim harten Abbruch einer laufenden Anfrage?
+
+Wir sprachen einen bekannten API-Pod direkt über seine IP an und löschten ihn während der Antwortgenerierung. Der Client verlor die Verbindung (`RemoteDisconnected`). Der Checkpoint blieb `laeuft`: Mensa- und Raumergebnis waren gespeichert, die Schlussantwort fehlte. Die Sperre hatte noch 168 Sekunden TTL. Der Gesundheitsbeobachter sah trotzdem 357 erfolgreiche Abfragen, weil eine andere Replika weiter antwortete.
+
+#### Warum klappt das Fortsetzen erst später?
+
+Nach `SIGKILL` wird der `finally`-Block nicht mehr ausgeführt. Solange die Sperre lebt, liefert sofortiges Fortsetzen 409. Nach dem TTL-Ablauf erzeugte ein anderer Pod aus dem Checkpoint in **23,39 Sekunden** die Schlussantwort; im gespeicherten Verlauf standen zwei Modellaufrufe und zwei Werkzeugergebnisse.
+
+`--fortsetzen` verwendet den letzten gespeicherten Übergang. Vor dem ersten Checkpoint kann eine neue Frage noch fehlen. Die Sperre wird bei langen Bearbeitungen nicht verlängert.
 
 Nachweise: [API-Neustart](messungen/teil3_api_neustart_2026-12-13.txt), [API-Beobachter](messungen/teil3_api_beobachter_2026-12-13.txt), [Valkey-Neustart und wiederhergestellte Werte](messungen/teil3_valkey_neustart_2026-12-13.txt), [Werte vorher](messungen/teil3_valkey_schluessel_vorher_2026-12-13.txt), [Valkey-Readiness](messungen/teil3_valkey_bereit_2026-12-13.txt), [Abbruch beim Client](messungen/teil3_abbruch_client_2026-12-13.txt), [Checkpoint und sofortiger Konflikt](messungen/teil3_abbruch_checkpoint_2026-12-13.txt), [Fortsetzen nach TTL](messungen/teil3_abbruch_fortsetzen_2026-12-13.txt).
 
@@ -254,23 +265,31 @@ Nachweise: [API-Neustart](messungen/teil3_api_neustart_2026-12-13.txt), [API-Beo
 
 <div style="border: 2px solid green; padding: 12px; border-radius: 6px;">
 
-#### Speicherlimit 1 GiB
+#### Was passiert bei 1 GiB mit dem neuen und dem alten Pod?
 
-Mit Request und Limit von jeweils `1Gi` starb der neue Container schon beim Start: `OOMKilled`, Exit-Code 137, danach `CrashLoopBackOff`. Der alte Modell-Pod blieb bereit, weil der neue noch nicht übernehmen konnte. Eine Mensafrage wurde deshalb weiterhin mit HTTP 200 in 13,56 Sekunden beantwortet.
+Wir setzten Request und Limit jeweils auf `1Gi`. Der neue Container starb schon beim Start: `OOMKilled`, Exit-Code 137, danach `CrashLoopBackOff`. Der alte Modell-Pod blieb bereit, weil der neue noch nicht übernehmen konnte. Eine Mensafrage wurde deshalb weiterhin mit HTTP 200 in 13,56 Sekunden beantwortet.
 
-`mmap` macht die Gewichte nicht speicherfrei: Gelesene Dateiseiten brauchen RAM, ebenso KV-Cache und Rechenpuffer. Allein `anon` lag beim späteren erfolgreichen Start bei etwa 1,86 GiB; 1 GiB konnte daher nicht reichen. Die Speicherarten erklärt die [Linux-cgroup-Dokumentation](https://www.kernel.org/doc/html/latest/admin-guide/cgroup-v2.html#memory).
+#### Warum hilft mmap bei diesem Limit nicht?
+
+Gelesene Dateiseiten brauchen weiterhin RAM, ebenso KV-Cache und Rechenpuffer. Allein `anon` lag beim späteren erfolgreichen Start bei etwa 1,86 GiB; 1 GiB konnte daher nicht reichen.
+
+#### Was passiert mit 2304 MiB unter Last?
+
+Mit Request und Limit von jeweils `2304Mi` startete der neue Pod und ersetzte den alten. Anfangs belegten `anon` etwa 1,86 GiB und `file` 0,38 GiB. Unter Last stieg `anon` auf 2,09 GiB, während weniger Dateicache übrig blieb; zunächst gab es nur Einträge bei `max`, noch keinen OOM.
+
+Der Lauf mit `--anfrage anfrage.json -n 4 --ohne-cache -r 2` schaffte alle acht Anfragen in 447,45 Sekunden, zusätzlich zu 111,19 Sekunden Warmlauf. Beim anschließenden Lauf `-n 8 -r 1 --max-tokens 256 --kein-warmlauf` brachen alle acht Verbindungen ab. Nach **10 Minuten und 38 Sekunden** Laufzeit bestätigte `describe`: **OOMKilled, Exit-Code 137**. Der zusätzliche Warmlauf entfiel, weil der Server bereits warm war.
+
+#### Warum kam der Fehler erst später und was merkt die Person?
+
+Anfangs konnte der Server Dateicache verdrängen. Mit weiteren Puffern und Cache-Zuständen reichte das nicht mehr aus. Die Aufteilung von KV-Cache und Rechenpuffern lässt sich aus `anon` allein nicht ablesen.
+
+Schon vor dem OOM dauerte eine Campusfrage **542,86 Sekunden**, obwohl sie mit HTTP 200 endete. Beim OOM gingen laufende Modellverbindungen verloren, während `/health` der API weiter 200 lieferte. Der Container startete im selben Pod neu; Gewichtsdatei und Valkey-Checkpoints blieben erhalten.
+
+#### Was haben wir danach wiederhergestellt?
+
+**Request 4 GiB und Limit 5 GiB.** Erst nach der Bereitschaft des Modell-Pods ging es weiter.
 
 Nachweise: [1-GiB-Pod mit OOM-Grund](messungen/teil3_oom_1gi_describe_2026-12-13.txt), [erfolgreiche Nutzerfrage über den alten Pod](messungen/teil3_oom_1gi_nutzer_2026-12-13.txt).
-
-#### Speicherlimit 2304 MiB und Last
-
-Mit `2304Mi` startete der neue Pod und ersetzte den alten. Anfangs belegten `anon` etwa 1,86 GiB und `file` 0,38 GiB. Unter Last stieg `anon` auf 2,09 GiB, während weniger Dateicache übrig blieb; `memory.events` meldete zunächst nur Einträge bei `max`, noch keinen OOM.
-
-Der Agentenlasttest mit `--anfrage anfrage.json -n 4 --ohne-cache -r 2` schaffte alle acht Anfragen in 447,45 Sekunden, zusätzlich zu 111,19 Sekunden Warmlauf. Eine gleichzeitige Campusfrage endete mit HTTP 200, dauerte aber **542,86 Sekunden**. Beim anschließenden Lauf `-n 8 -r 1 --max-tokens 256 --kein-warmlauf` brachen alle acht Verbindungen ab. Nach **10 Minuten und 38 Sekunden** Laufzeit bestätigte `describe` den Grund: **OOMKilled, Exit-Code 137**. Der zusätzliche Warmlauf entfiel, weil der Server bereits warm war.
-
-Zunächst konnte der Server Dateicache verdrängen. Mit weiteren Puffern und Cache-Zuständen unter Last reichte das nicht mehr aus. `anon` zeigt dabei keine getrennten Werte für KV-Cache und Rechenpuffer. Der Container startete im selben Pod neu; Gewichtsdatei und Valkey-Checkpoints blieben erhalten. Laufende Modellverbindungen gingen verloren, während die API-Gesundheitsabfragen weiterhin 200 lieferten. Für die Person bedeutet das lange Wartezeiten oder abgebrochene Modellanfragen trotz erreichbarer API.
-
-Danach haben wir **Request 4 GiB und Limit 5 GiB** wiederhergestellt und den bereiten Modell-Pod abgewartet. Mit diesen Normalwerten lief Teil 4.
 
 Nachweise: [Start bei 2304 MiB](messungen/teil3_oom_2304mi_start_2026-12-13.txt), [Speicherverlauf](messungen/teil3_oom_speicher_fortlaufend_2026-12-13.txt), [Agentenlast](messungen/teil3_oom_last_agent_2026-12-13.txt), [lange Campusfrage](messungen/teil3_oom_2304mi_nutzer_2026-12-13.txt), [acht abgebrochene Anfragen](messungen/teil3_oom_last_8parallel_1_2026-12-13.txt), [OOM-Grund](messungen/teil3_oom_2304mi_abbruch_2026-12-13.txt), [Modelllogs vor dem OOM](messungen/teil3_oom_modell_vor_abbruch_2026-12-13.txt), [wiederhergestellte Ressourcen](messungen/teil3_oom_wiederhergestellt_2026-12-13.txt).
 
@@ -280,13 +299,26 @@ Nachweise: [Start bei 2304 MiB](messungen/teil3_oom_2304mi_start_2026-12-13.txt)
 
 <div style="border: 2px solid green; padding: 12px; border-radius: 6px;">
 
-Wir haben `VERSION` in `app/api.py` auf `1.1` gesetzt, `cnai-app:4.2` gebaut und geladen und mit `kubectl set image deployment/campus-api api=cnai-app:4.2` ausgerollt. Manifest und Replika-Test nutzen denselben Tag; MCP bleibt bei `4.1.1`.
+#### Welche Versionen antworten wann?
 
-Version 1.1 antwortete ab Sekunde 11,1, Version 1.0 noch bis 15,7; ab 16,2 antwortete nur die neue Version. Bei Sekunde 16,7 gab es einmal `Connection refused`: insgesamt **356 erfolgreiche Gesundheitsabfragen und ein Fehler**, verteilt auf vier Pods. Die laufende Frage wurde nach **49,8 Sekunden** noch vom alten Pod mit Version 1.0 beantwortet. Dessen Log zeigt zuerst `Waiting for connections to close`, dann die erfolgreiche POST-Anfrage und erst danach das Herunterfahren.
+Wir setzten `VERSION` auf `1.1`, bauten und luden `cnai-app:4.2` und rollten es mit `kubectl set image deployment/campus-api api=cnai-app:4.2` aus. Manifest und Replika-Test nutzen denselben Tag; MCP bleibt bei `4.1.1`.
 
-Readiness nimmt neue Pods erst bereit in den Service auf. `maxSurge: 1` erlaubt einen zusätzlichen Pod, `maxUnavailable: 0` hält die gewünschte Zahl bereiter Replikas aufrecht. Die 180 Sekunden Beendigungsfrist ließen die alte Anfrage fertig werden. Trotzdem gab es beim Wechsel einen Verbindungsfehler; die Einstellungen garantieren nicht den Erfolg jeder einzelnen HTTP-Anfrage.
+Version 1.1 antwortete ab Sekunde 11,1, Version 1.0 noch bis 15,7; ab 16,2 antwortete nur die neue Version.
 
-Der bekannte Datumsfehler blieb sichtbar: Bei „heute“ wählte das Modell `2023-04-05` statt `2026-11-03`. HTTP 200 bestätigt also den abgeschlossenen Ablauf, nicht die fachliche Richtigkeit. Der Replika-Test bestand danach erneut **8/8**; Modell und Valkey waren `1/1`, API und MCP `2/2` bereit.
+#### Gab es Fehler und wurde die laufende Frage beantwortet?
+
+Der Beobachter sah **356 erfolgreiche Gesundheitsabfragen und einen Fehler**, verteilt auf vier Pods. Bei Sekunde 16,7 gab es einmal `Connection refused`. Die laufende Frage wurde nach **49,8 Sekunden** noch vom alten Pod mit Version 1.0 beantwortet. Dessen Log zeigt zuerst `Waiting for connections to close`, dann die erfolgreiche POST-Anfrage und erst danach das Herunterfahren.
+
+Fachlich blieb der bekannte Datumsfehler sichtbar: Bei „heute“ wählte das Modell `2023-04-05` statt `2026-11-03`. HTTP 200 bestätigt den abgeschlossenen Ablauf, nicht die richtige Datumswahl.
+
+#### Welche Einstellungen tragen dazu bei?
+
+- **Readiness:** Neue Pods kommen erst bereit in den Service.
+- **maxSurge: 1:** Ein zusätzlicher Pod darf starten.
+- **maxUnavailable: 0:** Die gewünschte Zahl bereiter Replikas bleibt beim Rollout erhalten.
+- **terminationGracePeriodSeconds: 180:** Der alte Pod bekommt Zeit, seine laufende Anfrage zu beenden.
+
+Trotzdem kann beim Umschalten eine einzelne Verbindung scheitern. Der abschließende Replika-Test bestand mit dem neuen Image erneut **8/8**; Modell und Valkey waren `1/1`, API und MCP `2/2` bereit.
 
 Nachweise: [Rollout und gespeicherter Verlauf](messungen/teil3_rollout_2026-12-13.txt), [Beobachter mit Versionswechsel und langer Frage](messungen/teil3_rollout_beobachter_2026-12-13.txt), [Herunterfahren der alten Pods](messungen/teil3_rollout_alte_pods_2026-12-13.txt), [abschließender Replika-Test](messungen/teil3_replika_abschluss_2026-12-13.txt), [gesunder Abschlussstand](messungen/teil3_cluster_abschluss_2026-12-13.txt).
 
@@ -298,14 +330,6 @@ Nachweise: [Rollout und gespeicherter Verlauf](messungen/teil3_rollout_2026-12-1
 
 <div style="border: 2px solid green; padding: 12px; border-radius: 6px;">
 
-Gemessen am 14.12.2026 im Netzbetrieb auf einem Intel Core i7-1260P (12 Kerne, 16 logische Prozessoren) mit 16 GB RAM. Docker hatte etwa 7,75 GiB RAM; das Modell nutzte Request/Limit 4/5 GiB, CPU-Limit 4, vier Threads und vier Slots mit je 4096 Kontext-Token. VS Code, Codex/ChatGPT und Windows-Hintergrunddienste liefen parallel. Die fünf Fälle liefen nacheinander, ohne Modellneustart oder weitere absichtliche Agentenanfragen.
-
-In Teil 4 stieg `memory.peak` von 3.246.718.976 auf **3.597.430.784 Bytes, rund 3,35 GiB**. Am Ende lagen `anon` bei 2.613.882.880 und `file` bei 969.138.176 Bytes; es gab keine OOM-Ereignisse oder Neustarts. Das normale Limit bleibt wegen des höheren ersten Laufs bei 5 GiB. [Speicherstände aus Teil 4](messungen/teil4_umgebung_2026-12-14.txt).
-
-Das mitgelieferte Skript maß die kurze Frage und einen echten Agenten-Prompt aus `erste_anfrage.py`: zwei Nachrichten mit System-Prompt/Memory und Frage sowie zehn Werkzeugbeschreibungen. `anfrage.json` bleibt lokal ignoriert. Gemessen wird nur der erste Modellaufruf: 128 Text-Token bei der kurzen Frage, 33 Token für den Werkzeugaufruf beim Agenten. Werkzeuge und Schlussantwort werden dabei nicht ausgeführt; `--max-tokens 64` ist eine Obergrenze.
-
-TTFT ist die Zeit bis zum ersten ausgegebenen Antwortstück, TPOT die Zeit je weiterem Output-Token nach Definition des Skripts. Der Gesamtdurchsatz zählt alle Output-Token pro Messzeit. Je Fall wurde ein Warmlauf ausgeschlossen; Standard waren drei Runden, ohne Cache zwei. Bei nur 2 bis 12 Anfragen ist p90 eine grobe Schätzung.
-
 | Fall | Anfragen | TTFT p50 / p90 [s] | TPOT p50 / p90 [ms/Token] | Gesamt [Token/s] | Prompt-Token je Anfrage | Davon Cache |
 |---|---:|---:|---:|---:|---:|---:|
 | Kurze Frage, 1 parallel | 3 | 0,821 / 0,849 | 65,2 / 70,8 | 13,7 | 67 | 32 |
@@ -314,7 +338,23 @@ TTFT ist die Zeit bis zum ersten ausgegebenen Antwortstück, TPOT die Zeit je we
 | Agent, ohne Cache, 1 parallel | 2 | 35,837 / 36,589 | 48,7 / 51,3 | 0,9 | 1626 | 0 |
 | Agent, Cache, 4 parallel | 12 | 4,718 / 102,939 | 114,8 / 114,9 | 3,2 | 1626–1627 | 3–1610 |
 
-Alle **32 gewerteten Anfragen und fünf Warmläufe** waren erfolgreich, ohne Modellneustart oder OOM. Bei Wiederholungen kann der Cache bereits wärmer sein.
+#### Unter welchen Bedingungen haben wir gemessen?
+
+Am 14.12.2026 im Netzbetrieb: Intel Core i7-1260P (12 Kerne, 16 logische Prozessoren), 16 GB RAM; Docker etwa 7,75 GiB RAM. Modell: Request/Limit 4/5 GiB, CPU-Limit 4, vier Threads und vier Slots mit je 4096 Kontext-Token. VS Code, Codex/ChatGPT und Windows-Dienste liefen parallel. Die Fälle liefen nacheinander, ohne Modellneustart oder zusätzliche Agentenanfragen.
+
+#### Was genau wurde gemessen?
+
+Das mitgelieferte Skript vergleicht eine kurze Frage mit dem Export aus `erste_anfrage.py`: System-Prompt mit Memory, Frage und zehn Werkzeugbeschreibungen. `anfrage.json` bleibt lokal ignoriert.
+
+Die kurze Frage erzeugte 128 Text-Token, der Agenten-Prompt einen Werkzeugaufruf mit 33 Token; `--max-tokens 64` ist nur eine Obergrenze. Werkzeugausführung und anschließende Agentenantwort werden nicht gemessen.
+
+#### Wie wurden die Werte ausgewertet?
+
+Ein Warmlauf je Fall wurde ausgeschlossen. Gemessen wurden drei Runden, ohne Cache zwei. Alle **32 gewerteten Anfragen und fünf Warmläufe** waren erfolgreich. Bei nur 2 bis 12 Anfragen ist p90 eine grobe Schätzung.
+
+#### Wie hoch war der Speicherverbrauch unter Last?
+
+Beim parallelen Agentenfall lag `memory.peak` bei **3.597.430.784 Bytes, rund 3,35 GiB**. Am Ende: `anon=2.613.882.880`, `file=969.138.176` Bytes. Es gab keine OOM-Ereignisse oder Neustarts.
 
 Nachweise: [kurz, 1 parallel](messungen/teil4_1_kurz_1parallel_2026-12-14.txt), [kurz, 4 parallel](messungen/teil4_2_kurz_4parallel_2026-12-14.txt), [Agent, Cache, 1 parallel](messungen/teil4_3_agent_cache_1parallel_2026-12-14.txt), [Agent, ohne Cache](messungen/teil4_4_agent_ohne_cache_1parallel_2026-12-14.txt), [Agent, Cache, 4 parallel](messungen/teil4_5_agent_cache_4parallel_2026-12-14.txt), [Rechnerbedingungen und Speicher](messungen/teil4_umgebung_2026-12-14.txt), [Server-Timingauszug](messungen/teil4_modell_timings_2026-12-14.txt).
 
@@ -324,11 +364,19 @@ Nachweise: [kurz, 1 parallel](messungen/teil4_1_kurz_1parallel_2026-12-14.txt), 
 
 <div style="border: 2px solid green; padding: 12px; border-radius: 6px;">
 
-Vier parallele kurze Fragen steigerten den Gesamtdurchsatz von 13,7 auf 23,0 Token/s (Faktor 1,68). Dafür stiegen TTFT p50 um Faktor 3,62 und TPOT p50 um Faktor 2,31. Insgesamt wird mehr ausgegeben, aber jede einzelne Person wartet länger.
+#### Was ändert sich bei der kurzen Frage?
 
-Beim Agenten dauerte die erste parallele Runde **107,06 Sekunden**: Drei Slots nutzten nur drei Cache-Token, einer bereits 1610. Auch dessen Antwort wartete auf die übrigen Prefills. In Runde 2 und 3 kamen überall 1610 Token aus dem Cache; die Runden dauerten nur noch **8,57 und 8,72 Sekunden**. Über alle Runden waren es 3,2 Token/s, nur für die warmen Runden `264 / (8,57 + 8,72) = 15,3 Token/s`, gegenüber 11,1 bei einer warmen Einzelanfrage. Die warme parallele TTFT lag bei 4,5–4,7 Sekunden; die einzelne Anfrage blieb schneller.
+Vier parallele Anfragen erhöhen den Gesamtdurchsatz von **13,7 auf 23,0 Token/s**. Die einzelne Antwort wird aber langsamer: TTFT p50 steigt von 0,821 auf 2,971 Sekunden und TPOT p50 von 65,2 auf 150,6 ms/Token.
 
-Ein Warmlauf wärmt nicht alle vier Slots. Beim seriellen Cache-Fall waren die gewerteten Runden schon warm; im parallelen Fall mussten zuerst weitere Slots den langen Prompt berechnen. Die Gewichte wurden dabei nicht neu geladen.
+#### Was ändert sich beim Agenten-Prompt?
+
+In den warmen parallelen Runden beträgt der Gesamtdurchsatz `264 / (8,57 + 8,72) = 15,3 Token/s`, gegenüber 11,1 bei einer warmen Einzelanfrage. Dafür liegt die warme parallele TTFT bei etwa 4,5–4,7 statt 1,410 Sekunden; TPOT p50 steigt von 41,6 auf 114,8 ms/Token. Die Anfragen teilen sich die Rechenkapazität: mehr Gesamtausgabe, aber längere Wartezeit je Anfrage.
+
+#### Warum ist die erste parallele Agentenrunde langsamer?
+
+Drei Slots verwendeten nur drei Cache-Token, einer bereits 1610. Der lange Prompt musste deshalb für weitere Slots neu berechnet werden; auch die schon warme Anfrage wartete auf diese Prefills. Ein einzelner Warmlauf wärmt nicht alle vier Slots.
+
+Die erste Runde dauerte **107,06 Sekunden**, die nächsten mit jeweils 1610 Cache-Token nur **8,57 und 8,72 Sekunden**. Deshalb liegt der Gesamtdurchsatz über alle Runden nur bei 3,2 Token/s. Die Gewichte wurden dabei nicht neu geladen. Beim seriellen Cache-Fall waren die gewerteten Runden bereits warm; bei Wiederholungen kann auch die erste parallele Runde wärmer ausfallen.
 
 </div>
 
@@ -336,14 +384,22 @@ Ein Warmlauf wärmt nicht alle vier Slots. Beim seriellen Cache-Fall waren die g
 
 <div style="border: 2px solid green; padding: 12px; border-radius: 6px;">
 
+#### Wie lange dauert der Prefill und wie schnell ist er?
+
 | Agent, 1 parallel | Prompt gesamt | Cache | Neu berechnet | Prefill p50 [s] | Neu berechnete Token/s |
 |---|---:|---:|---:|---:|---:|
 | Cache an | 1626 | 1610 | 16 | 0,479 | `16 / 0,479 = 33,4` |
 | Cache aus | 1626 | 0 | 1626 | 34,832 | `1626 / 34,832 = 46,7` |
 
-Der Cache spart hier rund 99 % der Prompt-Token und verkürzt den Prefill um Faktor 72,7. Für den gesamten Prompt ergibt das effektiv `1626 / 0,479 ≈ 3395 Token/s`; die meisten Token werden dabei wiederverwendet, nicht neu berechnet. TTFT ist länger als der reine Prefill, weil Wartezeit und das erste ausgegebene Antwortstück hinzukommen.
+Der warme Fall verarbeitet nur 16 Token neu und spart rund 99 % des Prompts. Die Prefill-Zeit sinkt dadurch um Faktor 72,7. Für den gesamten Prompt entspricht das effektiv `1626 / 0,479 ≈ 3395 Token/s`; die meisten Token werden dabei wiederverwendet, nicht neu berechnet. TTFT enthält zusätzlich Wartezeit und das erste ausgegebene Antwortstück und ist deshalb länger als der reine Prefill.
 
-Bei den zwei bis vier Modellaufrufen einer Agentenfrage bleibt viel Anfang gleich: System-Prompt, Werkzeugbeschreibungen und bisheriger Verlauf. Der Server kann den KV-Zustand wiederverwenden und nur den neuen Rest berechnen. Ändert Memory früh den System-Prompt, bricht das gemeinsame Präfix dort ab; der folgende Teil muss erneut verarbeitet werden. Siehe [llama-server-Dokumentation](https://github.com/ggml-org/llama.cpp/blob/b12407/tools/server/README.md).
+#### Was gewinnt der Agent bei mehreren Modellaufrufen?
+
+Bei zwei bis vier Aufrufen pro Frage bleiben System-Prompt, Werkzeugbeschreibungen und bisheriger Verlauf weitgehend gleich. Der Server kann den KV-Zustand dieses Anfangs wiederverwenden und nur den neuen Rest berechnen.
+
+#### Was ändert sich durch neues Memory?
+
+Ändert Memory früh den System-Prompt, endet das gemeinsame Präfix schon dort. Der folgende Teil muss dann erneut verarbeitet werden.
 
 </div>
 
@@ -363,7 +419,7 @@ Checkpoints und Memory liegen als JSON in Valkey, Buchungen als einzelne Schlüs
 
 <div style="border: 2px solid green; padding: 12px; border-radius: 6px;">
 
-Eine Valkey-Replika ist ein gemeinsamer Ausfallpunkt: Während ihres Neustarts fehlen Sitzungszugriff und Buchungszustand. AOF und PVC ermöglichen Wiederherstellung, aber keine durchgehende Verfügbarkeit; bei einem harten Ausfall können seit der letzten sekündlichen Sicherung geschriebene Änderungen verloren gehen. In Produktion würden wir einen replizierten Speicher mit automatischem Failover und Backups einsetzen; siehe [Valkey-Persistenz](https://valkey.io/topics/persistence/).
+Eine Valkey-Replika ist ein gemeinsamer Ausfallpunkt: Während ihres Neustarts fehlen Sitzungszugriff und Buchungszustand. AOF und PVC ermöglichen Wiederherstellung, aber keine durchgehende Verfügbarkeit; bei einem harten Ausfall können seit der letzten sekündlichen Sicherung geschriebene Änderungen verloren gehen. In Produktion würden wir einen replizierten Speicher mit automatischem Failover und Backups einsetzen.
 
 </div>
 
@@ -379,6 +435,6 @@ Stirbt die API nach der Buchung, aber vor dem Checkpoint, kann der nächste Bear
 
 <div style="border: 2px solid green; padding: 12px; border-radius: 6px;">
 
-Die API würden wir nach gleichzeitig laufenden Anfragen und Antwortlatenz skalieren, wenn sie selbst der Engpass ist. Beim Modell sind Warteschlange (`llamacpp:requests_deferred`), belegte Slots und TTFT aussagekräftiger. CPU-Auslastung kann schon bei einer einzelnen Inferenz hoch sein und zeigt nicht, wie viele Anfragen warten; auch Speicher- und Bandbreitenengpässe spielen eine Rolle. Mehr API-Replikas beschleunigen das gemeinsame Modell nicht; die [llama-server-Metriken](https://github.com/ggml-org/llama.cpp/blob/b12407/tools/server/README.md#get-metrics-prometheus-compatible-metrics-exporter) würden die Skalierungsentscheidung unterstützen.
+Die API würden wir nach gleichzeitig laufenden Anfragen und Antwortlatenz skalieren, wenn sie selbst der Engpass ist. Beim Modell sind Warteschlange (`llamacpp:requests_deferred`), belegte Slots und TTFT aussagekräftiger. CPU-Auslastung kann schon bei einer einzelnen Inferenz hoch sein und zeigt nicht, wie viele Anfragen warten; auch Speicher- und Bandbreitenengpässe spielen eine Rolle. Mehr API-Replikas beschleunigen das gemeinsame Modell nicht; die llama-server-Metriken würden die Skalierungsentscheidung unterstützen.
 
 </div>
