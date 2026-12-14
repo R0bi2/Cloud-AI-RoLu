@@ -1,0 +1,16 @@
+{
+ "sitzung": "teil3-api",
+ "status": "wartet_auf_bestaetigung",
+ "antwort": "",
+ "offene_aktion": {
+  "werkzeug": "raum_buchen",
+  "argumente": "{\"raum\": \"O-108\", \"datum\": \"2026-11-06\", \"uhrzeit\": \"11:30\", \"name\": \" Teil3API\"}"
+ },
+ "schritte": [],
+ "modellaufrufe": 1,
+ "eingabe_tokens": 1644,
+ "modell": "qwen2.5-3b-q4",
+ "sekunden": 10.48,
+ "pod": "campus-api-7c9bdc465-7cctw",
+ "version": "1.0"
+}

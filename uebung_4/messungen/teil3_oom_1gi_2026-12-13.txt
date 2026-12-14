@@ -1,0 +1,7 @@
+2026-12-13T16:26:06.2265498+01:00
+deployment.apps/modell configured
+service/modell unchanged
+NAME                     READY   STATUS              RESTARTS   AGE
+modell-77db49c7c-g4zw2   1/1     Running             0          50m
+modell-d8fbf8469-ttfn9   0/1     ContainerCreating   0          1s
+115

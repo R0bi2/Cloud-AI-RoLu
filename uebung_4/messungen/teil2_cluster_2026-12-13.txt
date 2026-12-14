@@ -1,0 +1,23 @@
+NAME                         READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/campus-api   2/2     2            2           43m
+deployment.apps/campus-mcp   2/2     2            2           43m
+deployment.apps/modell       1/1     1            1           43m
+deployment.apps/zustand      1/1     1            1           11m
+
+NAME                             READY   STATUS      RESTARTS   AGE
+pod/campus-api-7c9bdc465-6x4tr   1/1     Running     0          2m9s
+pod/campus-api-7c9bdc465-7cctw   1/1     Running     0          2m12s
+pod/campus-mcp-775778c58-6trfk   1/1     Running     0          2m12s
+pod/campus-mcp-775778c58-wfbmf   1/1     Running     0          2m5s
+pod/modell-77db49c7c-g4zw2       1/1     Running     0          35m
+pod/modell-download-hmgqz        0/1     Completed   0          84m
+pod/replika-test-hfmxm           0/1     Completed   0          117s
+pod/zustand-575b88b89d-p6hkc     1/1     Running     0          11m
+
+NAME                        STATUS     COMPLETIONS   DURATION   AGE
+job.batch/modell-download   Complete   1/1           15m        84m
+job.batch/replika-test      Complete   1/1           22s        117s
+
+NAME                                  STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/modelle         Bound    pvc-599205b8-711e-4cd2-98d6-41d4e1ec8710   3Gi        RWO            standard       <unset>                 84m
+persistentvolumeclaim/zustand-daten   Bound    pvc-682a354b-ee50-48c1-a648-9f2a74d9b098   256Mi      RWO            standard       <unset>                 11m

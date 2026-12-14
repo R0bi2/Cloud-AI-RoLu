@@ -1,0 +1,11 @@
+   0.0 s  neuer Pod antwortet: campus-api-7c9bdc465-7cctw (Version 1.0)
+   0.0 s  [200] Version 1.0
+   2.1 s  neuer Pod antwortet: campus-api-7c9bdc465-6x4tr (Version 1.0)
+  15.7 s  FEHLER URLError: <urlopen error [Errno 111] Connection refused>
+  19.7 s  FEHLER URLError: <urlopen error timed out>
+  20.2 s  FEHLER URLError: <urlopen error [Errno 111] Connection refused>
+  23.2 s  neuer Pod antwortet: campus-api-7c9bdc465-7jv6g (Version 1.0)
+  23.2 s  [200] Version 1.0
+  25.2 s  neuer Pod antwortet: campus-api-7c9bdc465-5t6wf (Version 1.0)
+
+Abfragen: {'ok': 342, 'Fehler': 9} · Pods gesehen: 4

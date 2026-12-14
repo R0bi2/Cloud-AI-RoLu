@@ -1,0 +1,11 @@
+2026-12-13T16:31:26.1592356+01:00
+low 0
+high 0
+max 1032
+oom 0
+oom_kill 0
+oom_group_kill 0
+some avg10=17.20 avg60=6.68 avg300=1.89 total=7020383
+full avg10=17.20 avg60=6.68 avg300=1.89 total=7019232
+NAME                      READY   STATUS    RESTARTS   AGE
+modell-859cbf5b59-s7n29   1/1     Running   0          2m33s

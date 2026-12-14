@@ -1,0 +1,193 @@
+2026-12-13T16:35:49.7094067+01:00
+ready=True restarts=0
+anon 2242859008
+file 160886784
+2026-12-13T16:36:00.4708061+01:00
+ready=True restarts=0
+anon 2242441216
+file 161366016
+2026-12-13T16:36:11.1918094+01:00
+ready=True restarts=0
+anon 2242818048
+file 160882688
+2026-12-13T16:36:21.8592534+01:00
+ready=True restarts=0
+anon 2242793472
+file 160841728
+2026-12-13T16:36:32.5835594+01:00
+ready=True restarts=0
+anon 2242445312
+file 161579008
+2026-12-13T16:36:43.2344598+01:00
+ready=True restarts=0
+anon 2242809856
+file 161038336
+2026-12-13T16:36:53.9154574+01:00
+ready=True restarts=0
+anon 2242871296
+file 160755712
+2026-12-13T16:37:04.6610199+01:00
+ready=True restarts=0
+anon 2242453504
+file 161140736
+2026-12-13T16:37:15.3204999+01:00
+ready=True restarts=0
+anon 2242445312
+file 160956416
+2026-12-13T16:37:26.0270299+01:00
+ready=True restarts=0
+anon 2239729664
+file 164507648
+2026-12-13T16:37:36.9010394+01:00
+ready=True restarts=0
+anon 2242813952
+file 161415168
+2026-12-13T16:37:47.7819754+01:00
+ready=True restarts=0
+anon 2242441216
+file 161861632
+2026-12-13T16:37:58.6437063+01:00
+ready=True restarts=0
+anon 2242809856
+file 161034240
+2026-12-13T16:38:09.3411219+01:00
+ready=True restarts=0
+anon 2242453504
+file 161144832
+2026-12-13T16:38:20.0838602+01:00
+ready=True restarts=0
+anon 2242441216
+file 161546240
+2026-12-13T16:38:30.7580003+01:00
+ready=True restarts=0
+anon 2242826240
+file 161419264
+2026-12-13T16:38:41.4746616+01:00
+ready=True restarts=0
+anon 2239733760
+file 164179968
+2026-12-13T16:38:52.4024540+01:00
+ready=True restarts=0
+anon 2242445312
+file 162074624
+2026-12-13T16:39:03.2906034+01:00
+ready=True restarts=0
+anon 2242928640
+file 161505280
+2026-12-13T16:39:14.0892297+01:00
+ready=True restarts=0
+anon 2242904064
+file 161161216
+2026-12-13T16:39:24.7877366+01:00
+ready=True restarts=0
+anon 2242822144
+file 160522240
+2026-12-13T16:39:35.5036985+01:00
+ready=False restarts=1
+{
+  "terminated": {
+    "containerID": "containerd://7200da07332fbedfd8afc9ab8971ee7797d5cad726a37f63a5bf207fe434a1f9",
+    "exitCode": 137,
+    "finishedAt": "2026-12-13T15:39:32Z",
+    "reason": "OOMKilled",
+    "startedAt": "2026-12-13T15:28:54Z"
+  }
+}
+Name:             modell-859cbf5b59-s7n29
+Namespace:        campus
+Priority:         0
+Service Account:  default
+Node:             cnai-control-plane/172.21.0.2
+Start Time:       Sun, 13 Dec 2026 16:28:54 +0100
+Labels:           app=modell
+                  pod-template-hash=859cbf5b59
+Annotations:      <none>
+Status:           Running
+IP:               10.244.0.38
+IPs:
+  IP:           10.244.0.38
+Controlled By:  ReplicaSet/modell-859cbf5b59
+Containers:
+  llama-server:
+    Container ID:  containerd://25865ebb88aa3ee470b543a3b3b540da9dad3310a280830572d51d4111ed9b6c
+    Image:         ghcr.io/ggml-org/llama.cpp:server-b12407
+    Image ID:      ghcr.io/ggml-org/llama.cpp@sha256:89fe93c2ef53ea2d09ca9f53db8878a8f57bb6b143eb63c76a9c218fb583b392
+    Port:          8080/TCP (http)
+    Host Port:     0/TCP (http)
+    Args:
+      --model
+      /models/qwen2.5-3b-instruct-q4_k_m.gguf
+      --alias
+      qwen2.5-3b-q4
+      --host
+      0.0.0.0
+      --port
+      8080
+      --parallel
+      4
+      --ctx-size
+      16384
+      --threads
+      4
+      --cache-type-k
+      f16
+      --cache-type-v
+      f16
+      --cache-ram
+      512
+      --jinja
+      --metrics
+    State:          Running
+      Started:      Sun, 13 Dec 2026 16:39:33 +0100
+    Last State:     Terminated
+      Reason:       OOMKilled
+      Exit Code:    137
+      Started:      Sun, 13 Dec 2026 16:28:54 +0100
+      Finished:     Sun, 13 Dec 2026 16:39:32 +0100
+    Ready:          False
+    Restart Count:  1
+    Limits:
+      cpu:     4
+      memory:  2304Mi
+    Requests:
+      cpu:      2
+      memory:   2304Mi
+    Liveness:   http-get http://:http/health delay=0s timeout=2s period=10s #success=1 #failure=3
+    Readiness:  http-get http://:http/health delay=0s timeout=2s period=5s #success=1 #failure=3
+    Startup:    http-get http://:http/health delay=0s timeout=2s period=5s #success=1 #failure=60
+    Environment:
+      LLAMA_API_KEY:  <set to the key 'LLM_API_KEY' in secret 'llm-key'>  Optional: false
+    Mounts:
+      /models from modelle (ro)
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-6ljxq (ro)
+Conditions:
+  Type                        Status
+  PodReadyToStartContainers   True 
+  Initialized                 True 
+  Ready                       False 
+  ContainersReady             False 
+  PodScheduled                True 
+Volumes:
+  modelle:
+    Type:       PersistentVolumeClaim (a reference to a PersistentVolumeClaim in the same namespace)
+    ClaimName:  modelle
+    ReadOnly:   false
+  kube-api-access-6ljxq:
+    Type:                    Projected (a volume that contains injected data from multiple sources)
+    TokenExpirationSeconds:  3607
+    ConfigMapName:           kube-root-ca.crt
+    Optional:                false
+    DownwardAPI:             true
+QoS Class:                   Burstable
+Node-Selectors:              <none>
+Tolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+                             node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
+Events:
+  Type     Reason            Age               From               Message
+  ----     ------            ----              ----               -------
+  Warning  FailedScheduling  10m               default-scheduler  0/1 nodes are available: 1 Insufficient memory. no new claims to deallocate, preemption: 0/1 nodes are available: 1 No preemption victims found for incoming pod.
+  Normal   Scheduled         10m               default-scheduler  Successfully assigned campus/modell-859cbf5b59-s7n29 to cnai-control-plane
+  Normal   Pulled            3s (x2 over 10m)  kubelet            Container image "ghcr.io/ggml-org/llama.cpp:server-b12407" already present on machine
+  Normal   Created           3s (x2 over 10m)  kubelet            Created container: llama-server
+  Normal   Started           3s (x2 over 10m)  kubelet            Started container llama-server
+  Warning  Unhealthy         2s (x3 over 10m)  kubelet            Startup probe failed: HTTP probe failed with statuscode: 503

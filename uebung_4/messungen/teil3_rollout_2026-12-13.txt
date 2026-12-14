@@ -1,0 +1,27 @@
+2026-12-13T16:41:41.4232260+01:00
+pod/beobachten-rollout created
+pod/beobachten-rollout condition met
+   0.0 s  Frage gestartet (Sitzung beobachten-1797176503)
+   0.0 s  neuer Pod antwortet: campus-api-7c9bdc465-hvpdq (Version 1.0)
+   0.0 s  [200] Version 1.0
+NAME                         READY   STATUS    RESTARTS   AGE
+campus-api-7c9bdc465-7jv6g   1/1     Running   0          20m
+campus-api-7c9bdc465-hvpdq   1/1     Running   0          16m
+deployment.apps/campus-api image updated
+Waiting for deployment "campus-api" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "campus-api" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "campus-api" rollout to finish: 1 out of 2 new replicas have been updated...
+Waiting for deployment "campus-api" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "campus-api" rollout to finish: 1 old replicas are pending termination...
+deployment "campus-api" successfully rolled out
+NAME                          READY   STATUS        RESTARTS   AGE
+campus-api-7c9bdc465-7jv6g    1/1     Terminating   0          20m
+campus-api-85fd6b5fb9-ct4b6   1/1     Running       0          8s
+campus-api-85fd6b5fb9-qd895   1/1     Running       0          15s
+{"rollingUpdate":{"maxSurge":1,"maxUnavailable":0},"type":"RollingUpdate"}
+180
+  user      Was gibt es heute in der Mensa?
+  assistant → mensa_speiseplan({"datum": "2023-04-05"})
+  tool      Mensa am mittwoch, 2023-04-05: - Falafel mit Hummus (vegan), 3,40 Euro - Hähnchen mit Reis, 3,40 Euro - Käsespätzle, 3,40 Euro
+  assistant Heute in der Mensa gibt es: - Falafel mit Hummus (vegan), 3,40 Euro - Hähnchen mit Reis, 3,40 Euro - Käsespätzle, 3,40 Euro
+  Status fertig · gelesen von Pod campus-api-85fd6b5fb9-ct4b6

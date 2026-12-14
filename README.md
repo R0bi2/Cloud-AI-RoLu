@@ -1,3 +1,11 @@
+# Cloud-AI-RoLu – Übung 4 / P4
+
+Die aktuelle Abgabe steht in [Übung 4: Aufgaben, Lösungen und Dokumentation](uebung_4/README.md).
+
+Die bisherige Dokumentation zu Übung 3 bleibt unten erhalten.
+
+---
+
 # Cloud-AI-RoLu – Übung 3 / P3
 
 **Ein Agent mit Werkzeugen · Cloud-native AI · WS 2026/27**

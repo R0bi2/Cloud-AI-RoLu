@@ -1,0 +1,16 @@
+   0.0 s  neuer Pod antwortet: campus-api-7c9bdc465-hvpdq (Version 1.0)
+   0.0 s  [200] Version 1.0
+   1.0 s  neuer Pod antwortet: campus-api-7c9bdc465-7jv6g (Version 1.0)
+ 305.0 s  FEHLER URLError: <urlopen error [Errno 111] Connection refused>
+ 305.5 s  [200] Version 1.0
+ 306.0 s  neuer Pod antwortet: campus-api-85fd6b5fb9-qd895 (Version 1.1)
+ 306.0 s  [200] Version 1.1
+ 306.5 s  [200] Version 1.0
+ 307.0 s  [200] Version 1.1
+ 307.5 s  [200] Version 1.0
+ 308.0 s  [200] Version 1.1
+ 309.5 s  [200] Version 1.0
+ 311.5 s  [200] Version 1.1
+ 312.0 s  neuer Pod antwortet: campus-api-85fd6b5fb9-ct4b6 (Version 1.1)
+ 312.6 s  FEHLER URLError: <urlopen error [Errno 111] Connection refused>
+ 313.1 s  [200] Version 1.1

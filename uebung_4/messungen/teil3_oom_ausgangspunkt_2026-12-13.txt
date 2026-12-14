@@ -1,0 +1,7 @@
+anon 2180894720
+file 107704320
+2299330560
+2299596800
+{"limits":{"cpu":"4","memory":"5Gi"},"requests":{"cpu":"2","memory":"4Gi"}}
+NAME                     READY   STATUS    RESTARTS   AGE
+modell-77db49c7c-g4zw2   1/1     Running   0          47m

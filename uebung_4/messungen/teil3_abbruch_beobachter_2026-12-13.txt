@@ -1,0 +1,6 @@
+   0.0 s  neuer Pod antwortet: campus-api-7c9bdc465-7jv6g (Version 1.0)
+   0.0 s  [200] Version 1.0
+   1.0 s  neuer Pod antwortet: campus-api-7c9bdc465-5t6wf (Version 1.0)
+  52.0 s  neuer Pod antwortet: campus-api-7c9bdc465-hvpdq (Version 1.0)
+
+Abfragen: {'ok': 357} · Pods gesehen: 3

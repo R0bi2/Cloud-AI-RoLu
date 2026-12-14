@@ -1,0 +1,11 @@
+2026-12-13T16:40:41.7085188+01:00
+deployment.apps/modell configured
+service/modell unchanged
+Waiting for deployment "modell" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "modell" rollout to finish: 1 old replicas are pending termination...
+deployment "modell" successfully rolled out
+{"limits":{"cpu":"4","memory":"5Gi"},"requests":{"cpu":"2","memory":"4Gi"}}
+NAME                     READY   STATUS    RESTARTS   AGE
+modell-77db49c7c-gctmw   1/1     Running   0          11s
+anon 1992552448
+file 893861888

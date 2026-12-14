@@ -1,0 +1,40 @@
+INFO:     10.244.0.9:40868 - "POST /mcp HTTP/1.1" 200 OK
+Processing request of type ListToolsRequest
+Created new transport with session ID: 752d55e5c3614de9b10eeb21b58b7544
+INFO:     10.244.0.9:35984 - "POST /mcp HTTP/1.1" 200 OK
+INFO:     10.244.0.9:35996 - "POST /mcp HTTP/1.1" 202 Accepted
+INFO:     10.244.0.9:36014 - "POST /mcp HTTP/1.1" 200 OK
+Processing request of type ListToolsRequest
+Terminating session: 752d55e5c3614de9b10eeb21b58b7544
+INFO:     10.244.0.9:36020 - "DELETE /mcp HTTP/1.1" 200 OK
+Created new transport with session ID: 3c5bd97ef2d24fae86f88cc6201fbf5b
+INFO:     10.244.0.9:36026 - "POST /mcp HTTP/1.1" 200 OK
+INFO:     10.244.0.9:36054 - "POST /mcp HTTP/1.1" 202 Accepted
+INFO:     10.244.0.9:36060 - "POST /mcp HTTP/1.1" 200 OK
+Processing request of type ListToolsRequest
+Terminating session: 3c5bd97ef2d24fae86f88cc6201fbf5b
+INFO:     10.244.0.9:36076 - "DELETE /mcp HTTP/1.1" 200 OK
+INFO:     10.244.0.9:36082 - "POST /mcp HTTP/1.1" 404 Not Found
+INFO:     10.244.0.9:36114 - "GET /mcp HTTP/1.1" 404 Not Found
+INFO:     10.244.0.9:36120 - "POST /mcp HTTP/1.1" 404 Not Found
+INFO:     10.244.0.9:36136 - "DELETE /mcp HTTP/1.1" 404 Not Found
+INFO:     10.244.0.9:36080 - "POST /mcp HTTP/1.1" 200 OK
+INFO:     10.244.0.9:36088 - "GET /mcp HTTP/1.1" 200 OK
+INFO:     10.244.0.9:36096 - "POST /mcp HTTP/1.1" 200 OK
+Processing request of type ListToolsRequest
+Terminating session: 5055dcc2757e47c79d198b94e7070df7
+INFO:     10.244.0.9:36100 - "DELETE /mcp HTTP/1.1" 200 OK
+Error in standalone SSE writer
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/site-packages/mcp/server/streamable_http.py", line 720, in standalone_sse_writer
+    async for event_message in standalone_stream_reader:
+  File "/usr/local/lib/python3.12/site-packages/anyio/abc/_streams.py", line 37, in __anext__
+    return await self.receive()
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/site-packages/anyio/streams/memory.py", line 141, in receive
+    raise ClosedResourceError from None
+anyio.ClosedResourceError
+Created new transport with session ID: b0723c4a57434f5d9fd30c49eb365762
+INFO:     10.244.0.9:36104 - "POST /mcp HTTP/1.1" 200 OK
+INFO:     10.244.0.9:36122 - "POST /mcp HTTP/1.1" 200 OK
+Processing request of type ListToolsRequest

@@ -1,0 +1,51 @@
+NAME                     READY   STATUS    RESTARTS   AGE
+modell-77db49c7c-g4zw2   1/1     Running   0          50m
+modell-d8fbf8469-ttfn9   0/1     Pending   0          1s
+modell-d8fbf8469-ttfn9   0/1     Pending   0          1s
+modell-d8fbf8469-ttfn9   0/1     ContainerCreating   0          1s
+modell-d8fbf8469-ttfn9   0/1     Running             0          2s
+modell-d8fbf8469-ttfn9   0/1     OOMKilled           0          13s
+modell-d8fbf8469-ttfn9   0/1     Running             1 (2s ago)   14s
+modell-d8fbf8469-ttfn9   0/1     OOMKilled           1 (5s ago)   17s
+modell-d8fbf8469-ttfn9   0/1     CrashLoopBackOff    1 (2s ago)   18s
+modell-d8fbf8469-ttfn9   0/1     Running             2 (20s ago)   36s
+modell-d8fbf8469-ttfn9   0/1     OOMKilled           2 (24s ago)   40s
+modell-d8fbf8469-ttfn9   0/1     CrashLoopBackOff    2 (1s ago)    41s
+modell-d8fbf8469-ttfn9   0/1     Running             3 (28s ago)   68s
+modell-d8fbf8469-ttfn9   0/1     OOMKilled           3 (33s ago)   73s
+modell-d8fbf8469-ttfn9   0/1     CrashLoopBackOff    3 (4s ago)    76s
+modell-d8fbf8469-ttfn9   0/1     Running             4 (49s ago)   2m1s
+modell-d8fbf8469-ttfn9   0/1     OOMKilled           4 (53s ago)   2m5s
+modell-d8fbf8469-ttfn9   0/1     CrashLoopBackOff    4 (1s ago)    2m6s
+modell-d8fbf8469-ttfn9   0/1     Terminating         4 (42s ago)   2m47s
+modell-d8fbf8469-ttfn9   0/1     Terminating         4             2m48s
+modell-859cbf5b59-s7n29   0/1     Pending             0             0s
+modell-859cbf5b59-s7n29   0/1     Pending             0             0s
+modell-d8fbf8469-ttfn9    0/1     OOMKilled           4             2m48s
+modell-859cbf5b59-s7n29   0/1     Pending             0             0s
+modell-859cbf5b59-s7n29   0/1     ContainerCreating   0             0s
+modell-d8fbf8469-ttfn9    0/1     OOMKilled           4             2m48s
+modell-d8fbf8469-ttfn9    0/1     OOMKilled           4             2m48s
+modell-859cbf5b59-s7n29   0/1     Running             0             1s
+modell-859cbf5b59-s7n29   0/1     Running             0             15s
+modell-859cbf5b59-s7n29   1/1     Running             0             15s
+modell-77db49c7c-g4zw2    1/1     Terminating         0             53m
+modell-77db49c7c-g4zw2    1/1     Terminating         0             53m
+modell-77db49c7c-g4zw2    0/1     Completed           0             53m
+modell-77db49c7c-g4zw2    0/1     Completed           0             53m
+modell-77db49c7c-g4zw2    0/1     Completed           0             53m
+modell-859cbf5b59-s7n29   0/1     OOMKilled           0             10m
+modell-859cbf5b59-s7n29   0/1     Running             1 (2s ago)    10m
+modell-859cbf5b59-s7n29   0/1     Running             1 (17s ago)   10m
+modell-859cbf5b59-s7n29   1/1     Running             1 (17s ago)   10m
+modell-77db49c7c-gctmw    0/1     Pending             0             0s
+modell-77db49c7c-gctmw    0/1     Pending             0             0s
+modell-77db49c7c-gctmw    0/1     ContainerCreating   0             0s
+modell-77db49c7c-gctmw    0/1     Running             0             1s
+modell-77db49c7c-gctmw    0/1     Running             0             10s
+modell-77db49c7c-gctmw    1/1     Running             0             10s
+modell-859cbf5b59-s7n29   1/1     Terminating         1 (80s ago)   11m
+modell-859cbf5b59-s7n29   1/1     Terminating         1 (80s ago)   11m
+modell-859cbf5b59-s7n29   0/1     Completed           1 (81s ago)   11m
+modell-859cbf5b59-s7n29   0/1     Completed           1 (81s ago)   11m
+modell-859cbf5b59-s7n29   0/1     Completed           1 (81s ago)   11m

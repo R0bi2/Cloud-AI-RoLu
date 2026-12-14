@@ -1,0 +1,11 @@
+warn: LLAMA_ARG_HOST environment variable is set, but will be overwritten by command line argument --host
+warn: LLAMA_ARG_PORT environment variable is set, but will be overwritten by command line argument --port
+0.00.005.349 I srv  llama_server: initializing ...
+0.00.031.926 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.038.361 I srv    load_model: loading model '/models/qwen2.5-3b-instruct-q4_k_m.gguf'
+0.00.422.902 W load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+0.14.420.273 I cmn          init: llama threadpool init, n_threads = 4
+0.15.691.070 I srv    load_model: initializing, n_slots = 4, n_ctx_slot = 4096, kv_unified = 'false'
+0.15.700.601 I srv  server_run_i: model loaded
+0.15.700.719 I srv  server_on_li: listening on http://0.0.0.0:8080
+

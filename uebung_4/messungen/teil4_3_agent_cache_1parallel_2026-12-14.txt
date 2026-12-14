@@ -1,0 +1,24 @@
+Server: http://localhost:8080   Modell: qwen2.5-3b-q4
+1 parallel x 3 Runden, max_tokens 64, Temperatur 0.0, Anfrage aus anfrage.json
+Warmlauf (nicht gezählt): TTFT 2.344 s, 33 Token in 3.94 s
+  Runde 1: 1 Anfrage(n), 33 Token in 2.88 s
+  Runde 2: 1 Anfrage(n), 33 Token in 2.90 s
+  Runde 3: 1 Anfrage(n), 33 Token in 3.11 s
+
+Runde   TTFT s  TPOT ms  Gesamt s  Token  Token/s  Prompt  Cache
+    1    1.386     41.6      2.88     33     11.5    1626   1610
+    2    1.410     41.6      2.90     33     11.4    1626   1610
+    3    1.479     46.3      3.11     33     10.6    1626   1610
+
+Kennzahl                   p50       p90    Mittel       Max
+TTFT [s]                 1.410     1.465     1.425     1.479
+TPOT [ms/Token]           41.6      45.3      43.1      46.3
+Gesamtzeit [s]            2.90      3.07      2.96      3.11
+Output-Token                33        33        33        33
+Token/s je Anfrage        11.4      11.4      11.2      11.5
+
+Anfragen: 3   Output-Token: 99   Messzeit: 8.89 s
+Gesamtdurchsatz: 11.1 Token/s
+Token gezählt über: usage vom Server
+Prompt-Token je Anfrage: 1626 bis 1626, davon aus dem Cache: 1610 bis 1610
+Prefill auf dem Server (timings.prompt_ms) p50: 0.479 s

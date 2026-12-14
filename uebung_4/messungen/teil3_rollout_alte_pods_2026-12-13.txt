@@ -1,0 +1,10 @@
+[pod/campus-api-7c9bdc465-hvpdq/api] INFO:     Shutting down
+[pod/campus-api-7c9bdc465-hvpdq/api] INFO:     Waiting for application shutdown.
+[pod/campus-api-7c9bdc465-hvpdq/api] INFO:     Application shutdown complete.
+[pod/campus-api-7c9bdc465-hvpdq/api] INFO:     Finished server process [1]
+[pod/campus-api-7c9bdc465-7jv6g/api] INFO:     Shutting down
+[pod/campus-api-7c9bdc465-7jv6g/api] INFO:     Waiting for connections to close. (CTRL+C to force quit)
+[pod/campus-api-7c9bdc465-7jv6g/api] INFO:     10.244.0.41:47284 - "POST /sitzungen/beobachten-1797176503/fragen HTTP/1.1" 200 OK
+[pod/campus-api-7c9bdc465-7jv6g/api] INFO:     Waiting for application shutdown.
+[pod/campus-api-7c9bdc465-7jv6g/api] INFO:     Application shutdown complete.
+[pod/campus-api-7c9bdc465-7jv6g/api] INFO:     Finished server process [1]

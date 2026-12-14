@@ -1,0 +1,23 @@
+   0.0 s  Frage gestartet (Sitzung beobachten-1797176503)
+   0.0 s  neuer Pod antwortet: campus-api-7c9bdc465-hvpdq (Version 1.0)
+   0.0 s  [200] Version 1.0
+   1.5 s  neuer Pod antwortet: campus-api-7c9bdc465-7jv6g (Version 1.0)
+  11.1 s  neuer Pod antwortet: campus-api-85fd6b5fb9-qd895 (Version 1.1)
+  11.1 s  [200] Version 1.1
+  11.6 s  [200] Version 1.0
+  12.6 s  [200] Version 1.1
+  13.2 s  [200] Version 1.0
+  13.7 s  [200] Version 1.1
+  14.2 s  [200] Version 1.0
+  14.7 s  [200] Version 1.1
+  15.7 s  [200] Version 1.0
+  16.2 s  neuer Pod antwortet: campus-api-85fd6b5fb9-ct4b6 (Version 1.1)
+  16.2 s  [200] Version 1.1
+  16.7 s  FEHLER URLError: <urlopen error [Errno 111] Connection refused>
+  17.2 s  [200] Version 1.1
+  49.8 s  Frage fertig: [200] Pod campus-api-7c9bdc465-7jv6g Version 1.0 · fertig Heute in der Mensa gibt es:
+- Falafel mit Hummus (vegan), 3,40 Euro
+- Hähnchen mit Reis, 3,40 Euro
+-
+
+Abfragen: {'ok': 356, 'Fehler': 1} · Pods gesehen: 4
