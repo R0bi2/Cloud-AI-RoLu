@@ -17,7 +17,7 @@ metadata:
   labels:
     app: campus-mcp
 spec:
-  replicas: 1      # Teil 2: auf 2 erhöhen, wenn die Buchungen in Valkey liegen
+  replicas: 2
   selector:
     matchLabels:
       app: campus-mcp
@@ -28,7 +28,7 @@ spec:
     spec:
       containers:
         - name: campus-mcp
-          image: cnai-campus-mcp:4.0
+          image: cnai-campus-mcp:4.1.1
           imagePullPolicy: IfNotPresent
           envFrom:
             - configMapRef:
@@ -36,16 +36,17 @@ spec:
           ports:
             - containerPort: 8000
               name: mcp
-          # Teil 1: Der unveränderte Übung-3-Server hat noch kein /health.
-          # Teil 2 ersetzt TCP durch einen HTTP-Test inklusive Valkey-Ping.
+          # Teil 2: Der HTTP-Test prüft auch den gemeinsamen Zustandsspeicher.
           readinessProbe:
-            tcpSocket:
+            httpGet:
+              path: /health
               port: mcp
             periodSeconds: 5
             timeoutSeconds: 2
             failureThreshold: 3
           livenessProbe:
-            tcpSocket:
+            httpGet:
+              path: /health
               port: mcp
             periodSeconds: 10
             timeoutSeconds: 2

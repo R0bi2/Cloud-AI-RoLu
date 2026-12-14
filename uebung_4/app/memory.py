@@ -22,6 +22,7 @@ from datetime import date
 from pathlib import Path
 
 from werkzeuge import Werkzeug
+from speicher import verbindung
 
 DATEI = Path(os.environ.get("MEMORY_DATEI", "memory.json"))
 MAX_FAKTEN = 50
@@ -34,14 +35,22 @@ def heute_iso() -> str:
 
 def laden() -> list[dict]:
     """Alle gespeicherten Fakten, als Liste von {"fakt": ..., "erstellt": ...}."""
+    r = verbindung()
+    if r is not None:
+        text = r.get("memory")
+        return json.loads(text) if text is not None else []
     if not DATEI.exists():
         return []
     return json.loads(DATEI.read_text(encoding="utf-8"))
 
 
 def speichern(fakten: list[dict]) -> None:
-    DATEI.write_text(json.dumps(fakten, ensure_ascii=False,
-                     indent=1), encoding="utf-8")
+    text = json.dumps(fakten, ensure_ascii=False, indent=1)
+    r = verbindung()
+    if r is not None:
+        r.set("memory", text)
+        return
+    DATEI.write_text(text, encoding="utf-8")
 
 
 def merken(fakt: str) -> str:

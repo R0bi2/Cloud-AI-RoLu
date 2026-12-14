@@ -18,6 +18,8 @@ import json
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from speicher import verbindung
+
 ORDNER = Path("sitzungen")
 MAX_NACHRICHTEN = 20  # Kurzzeit-Fenster: so viele Nachrichten sieht das Modell höchstens
 
@@ -40,12 +42,18 @@ def pfad(sitzungs_id: str) -> Path:
     return ORDNER / f"{Path(sitzungs_id).name}.json"
 
 
-def speichern(sitzung: Sitzung) -> Path:
-    """Schreibt die Sitzung als JSON nach sitzungen/<id>.json (Checkpoint)."""
+def speichern(sitzung: Sitzung) -> Path | str:
+    """Speichert den Checkpoint gemeinsam in Valkey, sonst als lokale Datei."""
+
+    text = json.dumps(asdict(sitzung), ensure_ascii=False)
+    r = verbindung()
+    if r is not None:
+        schluessel = f"sitzung:{sitzung.id}"
+        r.set(schluessel, text)
+        return schluessel
 
     ORDNER.mkdir(parents=True, exist_ok=True)
     ziel = pfad(sitzung.id)
-    text = json.dumps(asdict(sitzung), ensure_ascii=False)
     ziel.write_text(text, encoding="utf-8")
 
     # Für Fortgeschrittene: Was passiert mit dem alten Checkpoint, wenn das
@@ -56,6 +64,11 @@ def speichern(sitzung: Sitzung) -> Path:
 
 def laden(sitzungs_id: str) -> Sitzung | None:
     """Liest eine gespeicherte Sitzung. Gibt None zurück, wenn es sie nicht gibt."""
+
+    r = verbindung()
+    if r is not None:
+        text = r.get(f"sitzung:{sitzungs_id}")
+        return Sitzung(**json.loads(text)) if text is not None else None
 
     # Gibt es pfad(sitzungs_id) nicht, gebt None zurück. Sonst JSON lesen und
     # daraus wieder eine Sitzung machen: Sitzung(**daten).

@@ -20,7 +20,7 @@ metadata:
   labels:
     app: campus-api
 spec:
-  replicas: 1      # Teil 2: auf 2 erhöhen
+  replicas: 2
   strategy:
     type: RollingUpdate
     rollingUpdate:
@@ -38,7 +38,7 @@ spec:
       terminationGracePeriodSeconds: 180
       containers:
         - name: api
-          image: cnai-app:4.0
+          image: cnai-app:4.1.1
           imagePullPolicy: IfNotPresent
           args: ["api.py"]               # ENTRYPOINT im Dockerfile ist python
           envFrom:
