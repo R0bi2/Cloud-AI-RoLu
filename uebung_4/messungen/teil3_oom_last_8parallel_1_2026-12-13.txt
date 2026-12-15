@@ -1,0 +1,11 @@
+Server: http://localhost:8080   Modell: qwen2.5-3b-q4
+8 parallel x 1 Runden, max_tokens 256, Temperatur 0.0
+  Runde 1: Fehler RemoteDisconnected: Remote end closed connection without response
+  Runde 1: Fehler RemoteDisconnected: Remote end closed connection without response
+  Runde 1: Fehler RemoteDisconnected: Remote end closed connection without response
+  Runde 1: Fehler RemoteDisconnected: Remote end closed connection without response
+  Runde 1: Fehler RemoteDisconnected: Remote end closed connection without response
+  Runde 1: Fehler RemoteDisconnected: Remote end closed connection without response
+  Runde 1: Fehler RemoteDisconnected: Remote end closed connection without response
+  Runde 1: Fehler RemoteDisconnected: Remote end closed connection without response
+Keine erfolgreiche Anfrage.

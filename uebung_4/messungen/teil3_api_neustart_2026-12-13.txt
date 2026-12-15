@@ -1,0 +1,22 @@
+2026-12-13T16:21:28.1668616+01:00
+pod "campus-api-7c9bdc465-6x4tr" deleted from campus namespace
+pod "campus-api-7c9bdc465-7cctw" deleted from campus namespace
+NAME                         READY   STATUS    RESTARTS   AGE
+campus-api-7c9bdc465-5t6wf   0/1     Running   0          2s
+campus-api-7c9bdc465-7jv6g   0/1     Running   0          2s
+Waiting for deployment "campus-api" rollout to finish: 0 of 2 updated replicas are available...
+Waiting for deployment "campus-api" rollout to finish: 1 of 2 updated replicas are available...
+deployment "campus-api" successfully rolled out
+NAME                         READY   STATUS    RESTARTS   AGE
+campus-api-7c9bdc465-5t6wf   1/1     Running   0          8s
+campus-api-7c9bdc465-7jv6g   1/1     Running   0          8s
+  user      Buche O-108 am 2026-11-06 um 11:30 Uhr fuer die Lerngruppe Teil3API.
+  assistant → raum_buchen({"raum": "O-108", "datum": "2026-11-06", "uhrzeit": "11:30", "name": " Teil3API"})
+  Status wartet_auf_bestaetigung · gelesen von Pod campus-api-7c9bdc465-7jv6g
+[200] Pod campus-api-7c9bdc465-7jv6g · Version 1.0 · 7.5 s · 2 Modellaufrufe gesamt
+  → raum_buchen({'raum': 'O-108', 'datum': '2026-11-06', 'uhrzeit': '11:30', 'name': ' Teil3API'})
+  ← Gebucht: O-108 am 2026-11-06 um 11:30 für Teil3API.
+
+Der Seminarraum O-108 ist für die Lerngruppe Teil3API am 2026-11-06 um 11:30 Uhr gebucht.
+
+  Sitzung teil3-api · fertig

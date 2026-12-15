@@ -1,0 +1,33 @@
+2026-12-13T16:24:01.9058330+01:00
+pod "zustand-575b88b89d-p6hkc" deleted from campus namespace
+NAME                       READY   STATUS    RESTARTS   AGE
+zustand-575b88b89d-rtdkj   1/1     Running   0          2s
+deployment "zustand" successfully rolled out
+[('buchung:O-108:2026-11-06:08:00', '9d43b0b358ffc49a70f1c407a4775997d0692914d6ffe7a2f285679a4072b6fe'), ('buchung:O-108:2026-11-06:09:45', 'e057a1eda662928f8cafec662d9bece672564f5ad75cdd90f926e35e9d33aabe'), ('buchung:O-108:2026-11-06:11:30', 'ff192a551bc18468c751bbc72dbaafb86945b8c66dd53cf0567d7e789e3e6dc0'), ('sitzung:replika-1724', '81786c7c063d76b51fbb9da5e5180b29ff7c503d1a21416431bec9a4807ca9cd'), ('sitzung:replika-1867', '0ea8e0512219108ad6b2baac92d19b12458ed3a6ff935a8bdf61fe23236f9d7d'), ('sitzung:teil3-api', 'eb24f2a82897cd991e25ff6832d03e13cc322dc78c1b6c630e1575cdf02be4d3'), ('sitzung:teil3-valkey', 'e4aac7b2684e01f7a742f919ada854f4a45bd34c8949da59dd13bca7d4844a43')]
+  user      Buche O-108 am 2026-11-06 um 15:45 Uhr fuer die Lerngruppe Teil3Valkey.
+  assistant → raum_buchen({"raum": "O-108", "datum": "2026-11-06", "uhrzeit": "15:45", "name": " Teil3Valkey"})
+  Status wartet_auf_bestaetigung · gelesen von Pod campus-api-7c9bdc465-5t6wf
+[200] Pod campus-api-7c9bdc465-7jv6g · Version 1.0 · 6.68 s · 2 Modellaufrufe gesamt
+  → raum_buchen({'raum': 'O-108', 'datum': '2026-11-06', 'uhrzeit': '15:45', 'name': ' Teil3Valkey'})
+  ← Gebucht: O-108 am 2026-11-06 um 15:45 für Teil3Valkey.
+
+Der Seminarraum O-108 ist für die Lerngruppe Teil3Valkey am 2026-11-06 um 15:45 Uhr gebucht.
+
+  Sitzung teil3-valkey · fertig
+11:M 13 Dec 2026 15:24:03.322 * oO0OoO0OoO0Oo Valkey is starting oO0OoO0OoO0Oo
+11:M 13 Dec 2026 15:24:03.322 * Valkey version=8.1.11, bits=64, commit=00000000, modified=1, pid=11, just started
+11:M 13 Dec 2026 15:24:03.322 * Configuration loaded
+11:M 13 Dec 2026 15:24:03.323 * monotonic clock: POSIX clock_gettime
+11:M 13 Dec 2026 15:24:03.325 * Running mode=standalone, port=6379.
+11:M 13 Dec 2026 15:24:03.328 * Server initialized
+11:M 13 Dec 2026 15:24:03.330 * Reading RDB base file on AOF loading...
+11:M 13 Dec 2026 15:24:03.330 * Loading RDB produced by Valkey version 8.1.11
+11:M 13 Dec 2026 15:24:03.331 * RDB age 1490 seconds
+11:M 13 Dec 2026 15:24:03.331 * RDB memory usage when created 0.84 Mb
+11:M 13 Dec 2026 15:24:03.331 * RDB is base AOF
+11:M 13 Dec 2026 15:24:03.331 * Done loading RDB, keys loaded: 0, keys expired: 0.
+11:M 13 Dec 2026 15:24:03.331 * DB loaded from base file appendonly.aof.1.base.rdb: 0.002 seconds
+11:M 13 Dec 2026 15:24:03.333 * DB loaded from incr file appendonly.aof.1.incr.aof: 0.002 seconds
+11:M 13 Dec 2026 15:24:03.333 * DB loaded from append only file: 0.004 seconds
+11:M 13 Dec 2026 15:24:03.333 * Opening AOF incr file appendonly.aof.1.incr.aof on server start
+11:M 13 Dec 2026 15:24:03.333 * Ready to accept connections tcp

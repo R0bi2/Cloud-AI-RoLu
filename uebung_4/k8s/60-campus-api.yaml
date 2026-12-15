@@ -1,0 +1,93 @@
+# Übung 4, Teil 1–3: der Orchestrator als Web-Service.
+#
+# In Übung 3 war die App ein Kommandozeilenprogramm (orchestrator.py), in VL 9
+# ein Job. Jetzt läuft app/api.py dauerhaft und nimmt Anfragen über HTTP an
+# (Port 8001, Endpunkte siehe Kopf von api.py).
+#
+# Image bauen und laden (im Ordner uebung_4):
+#   docker build -t cnai-app:4.2 app
+#   kind load docker-image cnai-app:4.2 --name cnai
+#
+# Anwenden:   kubectl apply -f k8s/60-campus-api.yaml
+# Testen:     kubectl port-forward service/campus-api 8001:8001
+#             python app/frag.py --health
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: campus-api
+  namespace: campus
+  labels:
+    app: campus-api
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: campus-api
+  template:
+    metadata:
+      labels:
+        app: campus-api
+    spec:
+      # CPU-Inferenz kann lange dauern; laufende Anfragen dürfen abschließen.
+      terminationGracePeriodSeconds: 180
+      containers:
+        - name: api
+          image: cnai-app:4.2
+          imagePullPolicy: IfNotPresent
+          args: ["api.py"]               # ENTRYPOINT im Dockerfile ist python
+          envFrom:
+            - configMapRef:
+                name: campus-config
+          env:
+            - name: LLM_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: llm-key
+                  key: LLM_API_KEY
+            - name: PYTHONUNBUFFERED
+              value: "1"
+          ports:
+            - containerPort: 8001
+              name: http
+          # /health prüft den Prozess, /bereit ab Teil 2 zusätzlich Valkey.
+          # Ein Modellneustart soll diese API-Pods nicht aus dem Service nehmen.
+          readinessProbe:
+            httpGet:
+              path: /bereit
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: campus-api
+  namespace: campus
+spec:
+  selector:
+    app: campus-api
+  ports:
+    - name: http
+      port: 8001
+      targetPort: http

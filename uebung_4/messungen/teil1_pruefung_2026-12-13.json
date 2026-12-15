@@ -1,0 +1,331 @@
+{
+  "zeitpunkt_utc": "2026-12-13T14:32:27.991682+00:00",
+  "pruefungen": [
+    {
+      "name": "API /health",
+      "ok": true,
+      "details": {
+        "http": 200,
+        "client_sekunden": 0.739,
+        "antwort": {
+          "status": "ok",
+          "pod": "campus-api-5479f7dfc5-brs59",
+          "version": "1.0"
+        }
+      }
+    },
+    {
+      "name": "API /bereit",
+      "ok": true,
+      "details": {
+        "http": 200,
+        "client_sekunden": 0.92,
+        "antwort": {
+          "status": "bereit",
+          "speicher": "dateien",
+          "pod": "campus-api-5479f7dfc5-brs59",
+          "version": "1.0"
+        }
+      }
+    },
+    {
+      "name": "Modell /health",
+      "ok": true,
+      "details": {
+        "status": "ok"
+      }
+    },
+    {
+      "name": "Modell ohne Key",
+      "ok": true,
+      "details": {
+        "http": 401
+      }
+    },
+    {
+      "name": "Modell mit Key",
+      "ok": true,
+      "details": {
+        "http": 200,
+        "modelle": [
+          "qwen2.5-3b-q4"
+        ]
+      }
+    },
+    {
+      "name": "Agent: Mensa über HTTP",
+      "ok": true,
+      "details": {
+        "http": 200,
+        "client_sekunden": 43.987,
+        "antwort": {
+          "sitzung": "teil1-mensa",
+          "status": "fertig",
+          "antwort": "Heute in der Mensa gibt es Falafel mit Hummus, Hähnchen mit Reis und Käsespätzle.",
+          "offene_aktion": null,
+          "schritte": [
+            {
+              "werkzeug": "mensa_speiseplan",
+              "argumente": {
+                "datum": "2023-04-05"
+              },
+              "ergebnis": "Mensa am mittwoch, 2023-04-05:\n- Falafel mit Hummus (vegan), 3,40 Euro\n- Hähnchen mit Reis, 3,40 Euro\n- Käsespätzle, 3,40 Euro"
+            }
+          ],
+          "modellaufrufe": 2,
+          "eingabe_tokens": 3260,
+          "modell": "qwen2.5-3b-q4",
+          "sekunden": 43.87,
+          "pod": "campus-api-5479f7dfc5-brs59",
+          "version": "1.0"
+        }
+      }
+    },
+    {
+      "name": "Agent: Raumabfrage",
+      "ok": true,
+      "details": {
+        "http": 200,
+        "client_sekunden": 10.51,
+        "antwort": {
+          "sitzung": "teil1-kim",
+          "status": "fertig",
+          "antwort": "O-108 am 2026-11-06 (Freitag) ist um 14:00 Uhr frei.",
+          "offene_aktion": null,
+          "schritte": [
+            {
+              "werkzeug": "raum_frei",
+              "argumente": {
+                "raum": "O-108",
+                "datum": "2026-11-06"
+              },
+              "ergebnis": "O-108 am 2026-11-06 (freitag): frei um 08:00, 09:45, 11:30, 14:00, 15:45, 17:30. Belegt: nichts."
+            }
+          ],
+          "modellaufrufe": 2,
+          "eingabe_tokens": 3311,
+          "modell": "qwen2.5-3b-q4",
+          "sekunden": 10.49,
+          "pod": "campus-api-5479f7dfc5-brs59",
+          "version": "1.0"
+        }
+      }
+    },
+    {
+      "name": "Agent: Buchung wartet",
+      "ok": true,
+      "details": {
+        "http": 200,
+        "client_sekunden": 7.705,
+        "antwort": {
+          "sitzung": "teil1-kim",
+          "status": "wartet_auf_bestaetigung",
+          "antwort": "",
+          "offene_aktion": {
+            "werkzeug": "raum_buchen",
+            "argumente": "{\"raum\": \"O-108\", \"datum\": \"2026-11-06\", \"uhrzeit\": \"14:00\", \"name\": \" Teil1-TestKim\"}"
+          },
+          "schritte": [],
+          "modellaufrufe": 3,
+          "eingabe_tokens": 5118,
+          "modell": "qwen2.5-3b-q4",
+          "sekunden": 7.69,
+          "pod": "campus-api-5479f7dfc5-brs59",
+          "version": "1.0"
+        }
+      }
+    },
+    {
+      "name": "Offene Buchungsargumente stimmen",
+      "ok": true,
+      "details": {
+        "werkzeug": "raum_buchen",
+        "argumente": {
+          "raum": "O-108",
+          "datum": "2026-11-06",
+          "uhrzeit": "14:00",
+          "name": " Teil1-TestKim"
+        }
+      }
+    },
+    {
+      "name": "Bestätigung führt Buchung aus",
+      "ok": true,
+      "details": {
+        "http": 200,
+        "client_sekunden": 5.669,
+        "antwort": {
+          "sitzung": "teil1-kim",
+          "status": "fertig",
+          "antwort": "Der Raum O-108 am 2026-11-06 um 14:00 Uhr ist für die Lerngruppe Teil1-TestKim gebucht.",
+          "offene_aktion": null,
+          "schritte": [
+            {
+              "werkzeug": "raum_buchen",
+              "argumente": {
+                "raum": "O-108",
+                "datum": "2026-11-06",
+                "uhrzeit": "14:00",
+                "name": " Teil1-TestKim"
+              },
+              "ergebnis": "Gebucht: O-108 am 2026-11-06 um 14:00 für Teil1-TestKim."
+            }
+          ],
+          "modellaufrufe": 4,
+          "eingabe_tokens": 7041,
+          "modell": "qwen2.5-3b-q4",
+          "sekunden": 5.66,
+          "pod": "campus-api-5479f7dfc5-brs59",
+          "version": "1.0"
+        }
+      }
+    },
+    {
+      "name": "Gespeicherter Verlauf lesbar",
+      "ok": true,
+      "details": {
+        "http": 200,
+        "client_sekunden": 0.014,
+        "antwort": {
+          "sitzung": "teil1-kim",
+          "status": "fertig",
+          "antwort": "Der Raum O-108 am 2026-11-06 um 14:00 Uhr ist für die Lerngruppe Teil1-TestKim gebucht.",
+          "offene_aktion": null,
+          "schritte": [
+            {
+              "werkzeug": "raum_frei",
+              "argumente": {
+                "raum": "O-108",
+                "datum": "2026-11-06"
+              },
+              "ergebnis": "O-108 am 2026-11-06 (freitag): frei um 08:00, 09:45, 11:30, 14:00, 15:45, 17:30. Belegt: nichts."
+            },
+            {
+              "werkzeug": "raum_buchen",
+              "argumente": {
+                "raum": "O-108",
+                "datum": "2026-11-06",
+                "uhrzeit": "14:00",
+                "name": " Teil1-TestKim"
+              },
+              "ergebnis": "Gebucht: O-108 am 2026-11-06 um 14:00 für Teil1-TestKim."
+            }
+          ],
+          "modellaufrufe": 4,
+          "eingabe_tokens": 7041,
+          "modell": "qwen2.5-3b-q4",
+          "verlauf": [
+            {
+              "rolle": "user",
+              "inhalt": "Ist O-108 am 2026-11-06 um 14:00 Uhr frei?",
+              "aufrufe": []
+            },
+            {
+              "rolle": "assistant",
+              "inhalt": "",
+              "aufrufe": [
+                {
+                  "arguments": "{\"raum\": \"O-108\", \"datum\": \"2026-11-06\"}",
+                  "name": "raum_frei"
+                }
+              ]
+            },
+            {
+              "rolle": "tool",
+              "inhalt": "O-108 am 2026-11-06 (freitag): frei um 08:00, 09:45, 11:30, 14:00, 15:45, 17:30. Belegt: nichts.",
+              "aufrufe": []
+            },
+            {
+              "rolle": "assistant",
+              "inhalt": "O-108 am 2026-11-06 (Freitag) ist um 14:00 Uhr frei.",
+              "aufrufe": []
+            },
+            {
+              "rolle": "user",
+              "inhalt": "Dann buche bitte genau diesen Raum O-108 am 2026-11-06 um 14:00 Uhr für die Lerngruppe Teil1-TestKim.",
+              "aufrufe": []
+            },
+            {
+              "rolle": "assistant",
+              "inhalt": "",
+              "aufrufe": [
+                {
+                  "arguments": "{\"raum\": \"O-108\", \"datum\": \"2026-11-06\", \"uhrzeit\": \"14:00\", \"name\": \" Teil1-TestKim\"}",
+                  "name": "raum_buchen"
+                }
+              ]
+            },
+            {
+              "rolle": "tool",
+              "inhalt": "Gebucht: O-108 am 2026-11-06 um 14:00 für Teil1-TestKim.",
+              "aufrufe": []
+            },
+            {
+              "rolle": "assistant",
+              "inhalt": "Der Raum O-108 am 2026-11-06 um 14:00 Uhr ist für die Lerngruppe Teil1-TestKim gebucht.",
+              "aufrufe": []
+            }
+          ],
+          "pod": "campus-api-5479f7dfc5-brs59",
+          "version": "1.0"
+        }
+      }
+    },
+    {
+      "name": "Erneute Bestätigung abgelehnt",
+      "ok": true,
+      "details": {
+        "http": 409,
+        "client_sekunden": 0.014,
+        "antwort": {
+          "fehler": "Die Sitzung wartet auf keine Bestätigung (Status fertig).",
+          "sitzung": "teil1-kim",
+          "status": "fertig",
+          "antwort": "Der Raum O-108 am 2026-11-06 um 14:00 Uhr ist für die Lerngruppe Teil1-TestKim gebucht.",
+          "offene_aktion": null,
+          "schritte": [
+            {
+              "werkzeug": "raum_frei",
+              "argumente": {
+                "raum": "O-108",
+                "datum": "2026-11-06"
+              },
+              "ergebnis": "O-108 am 2026-11-06 (freitag): frei um 08:00, 09:45, 11:30, 14:00, 15:45, 17:30. Belegt: nichts."
+            },
+            {
+              "werkzeug": "raum_buchen",
+              "argumente": {
+                "raum": "O-108",
+                "datum": "2026-11-06",
+                "uhrzeit": "14:00",
+                "name": " Teil1-TestKim"
+              },
+              "ergebnis": "Gebucht: O-108 am 2026-11-06 um 14:00 für Teil1-TestKim."
+            }
+          ],
+          "modellaufrufe": 4,
+          "eingabe_tokens": 7041,
+          "modell": "qwen2.5-3b-q4",
+          "pod": "campus-api-5479f7dfc5-brs59",
+          "version": "1.0"
+        }
+      }
+    }
+  ],
+  "bewertung": {
+    "technische_pruefung": "ok prueft die HTTP-/Ablaufintegration, nicht automatisch die fachliche Richtigkeit jeder Modellantwort.",
+    "mensa_heute": {
+      "fachlich_ok": false,
+      "erwartetes_datum": "2026-11-03",
+      "aufgerufenes_datum": "2023-04-05",
+      "befund": "Modell hat heute nicht mit heute() aufgeloest; liefert den Mittwochsspeiseplan fuer eine Dienstagsfrage."
+    },
+    "raum_und_buchung": {
+      "fachlich_ok": true,
+      "raum": "O-108",
+      "datum": "2026-11-06",
+      "uhrzeit": "14:00",
+      "name": "Teil1-TestKim"
+    }
+  }
+}

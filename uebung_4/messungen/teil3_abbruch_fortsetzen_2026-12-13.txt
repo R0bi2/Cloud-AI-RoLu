@@ -1,0 +1,28 @@
+2026-12-13T16:27:17.0400719+01:00
+TTL 46
+2026-12-13T16:27:27.4984841+01:00
+TTL 35
+2026-12-13T16:27:37.9369970+01:00
+TTL 25
+2026-12-13T16:27:48.3591094+01:00
+TTL 14
+2026-12-13T16:27:58.7908967+01:00
+TTL 4
+2026-12-13T16:28:09.1690951+01:00
+TTL -2
+[200] Pod campus-api-7c9bdc465-hvpdq · Version 1.0 · 23.39 s · 2 Modellaufrufe gesamt
+
+Am 2026-11-03 gibt es in der Mensa folgende Speisen:
+- Kürbissuppe mit Brot (vegan), 3,40 Euro
+- Maultaschen mit Kartoffelsalat, 3,40 Euro
+- Chili sin Carne (vegan), 3,40 Euro
+
+Am 2026-11-06 ist der Raum O-108 am Freitag um 14:00 und 17:30 frei. Es ist jedoch bis 15:45 gebucht, da Teil3Valkey es gebucht hat.
+
+  Sitzung teil3-abbruch · fertig
+  user      Was gibt es am 2026-11-03 in der Mensa? Pruefe ausserdem, ob O-108 am 2026-11-06 um 17:30 frei ist. Erklaere mir die Ergebnisse ausfuehrlich.
+  assistant → mensa_speiseplan({"datum": "2026-11-03"}), raum_frei({"raum": "O-108", "datum": "2026-11-06"})
+  tool      Mensa am dienstag, 2026-11-03: - Kürbissuppe mit Brot (vegan), 3,40 Euro - Maultaschen mit Kartoffelsalat, 3,40 Euro - Chili sin Carne (vegan), 3,40 E
+  tool      O-108 am 2026-11-06 (freitag): frei um 14:00, 17:30. Belegt: 08:00 (gebucht von Testgruppe 1867), 09:45 (gebucht von Testgruppe 1724), 11:30 (gebucht 
+  assistant Am 2026-11-03 gibt es in der Mensa folgende Speisen: - Kürbissuppe mit Brot (vegan), 3,40 Euro - Maultaschen mit Kartoffelsalat, 3,40 Euro - Chili sin
+  Status fertig · gelesen von Pod campus-api-7c9bdc465-7jv6g

@@ -1,0 +1,73 @@
+# Übung 4, Teil 1 und 2: der MCP-Server aus Übung 3.
+#
+# Vorlage: VL_9/labor/k8s/10-campus-mcp.yaml. Neu: Einstellungen aus der
+# ConfigMap, ein eigenes Image mit Versionsnummer, später zwei Replikas.
+#
+# Image bauen und laden (im Ordner uebung_4):
+#   docker build -t cnai-campus-mcp:4.0 campus_mcp
+#   kind load docker-image cnai-campus-mcp:4.0 --name cnai
+#
+# Anwenden:   kubectl apply -f k8s/50-campus-mcp.yaml
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: campus-mcp
+  namespace: campus
+  labels:
+    app: campus-mcp
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: campus-mcp
+  template:
+    metadata:
+      labels:
+        app: campus-mcp
+    spec:
+      containers:
+        - name: campus-mcp
+          image: cnai-campus-mcp:4.1.1
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: campus-config
+          ports:
+            - containerPort: 8000
+              name: mcp
+          # Teil 2: Der HTTP-Test prüft auch den gemeinsamen Zustandsspeicher.
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: mcp
+            periodSeconds: 5
+            timeoutSeconds: 2
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: mcp
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: campus-mcp
+  namespace: campus
+spec:
+  selector:
+    app: campus-mcp
+  ports:
+    - name: mcp
+      port: 8000
+      targetPort: mcp

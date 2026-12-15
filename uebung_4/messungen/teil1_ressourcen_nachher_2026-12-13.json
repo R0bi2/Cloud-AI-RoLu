@@ -1,0 +1,11 @@
+{
+  "zeit_utc": "2026-12-13T14:37:56.2688519Z",
+  "request": "4Gi",
+  "limit": "5Gi",
+  "memory_current_bytes": 2231844864,
+  "memory_peak_bytes": 2232705024,
+  "memory_stat": [
+    "anon 2107809792",
+    "file 113065984"
+  ]
+}

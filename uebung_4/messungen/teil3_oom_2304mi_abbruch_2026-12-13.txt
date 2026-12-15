@@ -1,0 +1,103 @@
+2026-12-13T16:40:03.4526662+01:00
+{"terminated":{"containerID":"containerd://7200da07332fbedfd8afc9ab8971ee7797d5cad726a37f63a5bf207fe434a1f9","exitCode":137,"finishedAt":"2026-12-13T15:39:32Z","reason":"OOMKilled","startedAt":"2026-12-13T15:28:54Z"}}
+Name:             modell-859cbf5b59-s7n29
+Namespace:        campus
+Priority:         0
+Service Account:  default
+Node:             cnai-control-plane/172.21.0.2
+Start Time:       Sun, 13 Dec 2026 16:28:54 +0100
+Labels:           app=modell
+                  pod-template-hash=859cbf5b59
+Annotations:      <none>
+Status:           Running
+IP:               10.244.0.38
+IPs:
+  IP:           10.244.0.38
+Controlled By:  ReplicaSet/modell-859cbf5b59
+Containers:
+  llama-server:
+    Container ID:  containerd://25865ebb88aa3ee470b543a3b3b540da9dad3310a280830572d51d4111ed9b6c
+    Image:         ghcr.io/ggml-org/llama.cpp:server-b12407
+    Image ID:      ghcr.io/ggml-org/llama.cpp@sha256:89fe93c2ef53ea2d09ca9f53db8878a8f57bb6b143eb63c76a9c218fb583b392
+    Port:          8080/TCP (http)
+    Host Port:     0/TCP (http)
+    Args:
+      --model
+      /models/qwen2.5-3b-instruct-q4_k_m.gguf
+      --alias
+      qwen2.5-3b-q4
+      --host
+      0.0.0.0
+      --port
+      8080
+      --parallel
+      4
+      --ctx-size
+      16384
+      --threads
+      4
+      --cache-type-k
+      f16
+      --cache-type-v
+      f16
+      --cache-ram
+      512
+      --jinja
+      --metrics
+    State:          Running
+      Started:      Sun, 13 Dec 2026 16:39:33 +0100
+    Last State:     Terminated
+      Reason:       OOMKilled
+      Exit Code:    137
+      Started:      Sun, 13 Dec 2026 16:28:54 +0100
+      Finished:     Sun, 13 Dec 2026 16:39:32 +0100
+    Ready:          True
+    Restart Count:  1
+    Limits:
+      cpu:     4
+      memory:  2304Mi
+    Requests:
+      cpu:      2
+      memory:   2304Mi
+    Liveness:   http-get http://:http/health delay=0s timeout=2s period=10s #success=1 #failure=3
+    Readiness:  http-get http://:http/health delay=0s timeout=2s period=5s #success=1 #failure=3
+    Startup:    http-get http://:http/health delay=0s timeout=2s period=5s #success=1 #failure=60
+    Environment:
+      LLAMA_API_KEY:  <set to the key 'LLM_API_KEY' in secret 'llm-key'>  Optional: false
+    Mounts:
+      /models from modelle (ro)
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-6ljxq (ro)
+Conditions:
+  Type                        Status
+  PodReadyToStartContainers   True 
+  Initialized                 True 
+  Ready                       True 
+  ContainersReady             True 
+  PodScheduled                True 
+Volumes:
+  modelle:
+    Type:       PersistentVolumeClaim (a reference to a PersistentVolumeClaim in the same namespace)
+    ClaimName:  modelle
+    ReadOnly:   false
+  kube-api-access-6ljxq:
+    Type:                    Projected (a volume that contains injected data from multiple sources)
+    TokenExpirationSeconds:  3607
+    ConfigMapName:           kube-root-ca.crt
+    Optional:                false
+    DownwardAPI:             true
+QoS Class:                   Burstable
+Node-Selectors:              <none>
+Tolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+                             node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
+Events:
+  Type     Reason            Age                From               Message
+  ----     ------            ----               ----               -------
+  Warning  FailedScheduling  11m                default-scheduler  0/1 nodes are available: 1 Insufficient memory. no new claims to deallocate, preemption: 0/1 nodes are available: 1 No preemption victims found for incoming pod.
+  Normal   Scheduled         11m                default-scheduler  Successfully assigned campus/modell-859cbf5b59-s7n29 to cnai-control-plane
+  Normal   Pulled            31s (x2 over 11m)  kubelet            Container image "ghcr.io/ggml-org/llama.cpp:server-b12407" already present on machine
+  Normal   Created           31s (x2 over 11m)  kubelet            Created container: llama-server
+  Normal   Started           31s (x2 over 11m)  kubelet            Started container llama-server
+  Warning  Unhealthy         20s (x5 over 11m)  kubelet            Startup probe failed: HTTP probe failed with statuscode: 503
+   0.0 s  neuer Pod antwortet: campus-api-7c9bdc465-hvpdq (Version 1.0)
+   0.0 s  [200] Version 1.0
+   1.0 s  neuer Pod antwortet: campus-api-7c9bdc465-7jv6g (Version 1.0)

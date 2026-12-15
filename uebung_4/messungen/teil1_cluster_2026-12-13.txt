@@ -1,0 +1,15 @@
+NAME                         READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/campus-api   1/1     1            1           10m
+deployment.apps/campus-mcp   1/1     1            1           10m
+deployment.apps/modell       1/1     1            1           10m
+
+NAME                              READY   STATUS      RESTARTS   AGE
+pod/campus-api-5479f7dfc5-brs59   1/1     Running     0          10m
+pod/campus-mcp-769f4cf54d-rbd4n   1/1     Running     0          10m
+pod/modell-77db49c7c-g4zw2        1/1     Running     0          3m24s
+pod/modell-download-hmgqz         0/1     Completed   0          51m
+
+NAME                 TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)    AGE
+service/campus-api   ClusterIP   10.96.242.232   <none>        8001/TCP   10m
+service/campus-mcp   ClusterIP   10.96.37.190    <none>        8000/TCP   10m
+service/modell       ClusterIP   10.96.36.41     <none>        8080/TCP   10m

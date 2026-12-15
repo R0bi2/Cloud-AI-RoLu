@@ -1,0 +1,16 @@
+{
+ "sitzung": "teil3-valkey",
+ "status": "wartet_auf_bestaetigung",
+ "antwort": "",
+ "offene_aktion": {
+  "werkzeug": "raum_buchen",
+  "argumente": "{\"raum\": \"O-108\", \"datum\": \"2026-11-06\", \"uhrzeit\": \"15:45\", \"name\": \" Teil3Valkey\"}"
+ },
+ "schritte": [],
+ "modellaufrufe": 1,
+ "eingabe_tokens": 1645,
+ "modell": "qwen2.5-3b-q4",
+ "sekunden": 6.72,
+ "pod": "campus-api-7c9bdc465-7jv6g",
+ "version": "1.0"
+}

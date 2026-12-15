@@ -1,0 +1,29 @@
+2026-12-13T16:46:31.0013373+01:00
+NAME                         READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/campus-api   2/2     2            2           78m
+deployment.apps/campus-mcp   2/2     2            2           78m
+deployment.apps/modell       1/1     1            1           78m
+deployment.apps/zustand      1/1     1            1           47m
+
+NAME                              READY   STATUS      RESTARTS   AGE
+pod/campus-api-85fd6b5fb9-ct4b6   1/1     Running     0          4m40s
+pod/campus-api-85fd6b5fb9-qd895   1/1     Running     0          4m47s
+pod/campus-mcp-775778c58-6trfk    1/1     Running     0          37m
+pod/campus-mcp-775778c58-wfbmf    1/1     Running     0          37m
+pod/modell-77db49c7c-gctmw        1/1     Running     0          5m49s
+pod/modell-download-hmgqz         0/1     Completed   0          119m
+pod/replika-test-qs2bh            0/1     Completed   0          3m21s
+pod/zustand-575b88b89d-rtdkj      1/1     Running     0          22m
+
+NAME                                  STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/modelle         Bound    pvc-599205b8-711e-4cd2-98d6-41d4e1ec8710   3Gi        RWO            standard       <unset>                 119m
+persistentvolumeclaim/zustand-daten   Bound    pvc-682a354b-ee50-48c1-a648-9f2a74d9b098   256Mi      RWO            standard       <unset>                 47m
+NAME         IMAGE
+campus-api   cnai-app:4.2
+campus-mcp   cnai-campus-mcp:4.1.1
+modell       ghcr.io/ggml-org/llama.cpp:server-b12407
+zustand      valkey/valkey:8.1.11-alpine
+{"limits":{"cpu":"4","memory":"5Gi"},"requests":{"cpu":"2","memory":"4Gi"}}
+/health  [200] {"status": "ok", "pod": "campus-api-85fd6b5fb9-qd895", "version": "1.1"}
+/bereit  [200] {"status": "bereit", "speicher": "valkey", "pod": "campus-api-85fd6b5fb9-ct4b6", "version": "1.1"}
+[200, {"status": "bereit", "speicher": "valkey", "pod": "campus-api-85fd6b5fb9-qd895", "version": "1.1"}]

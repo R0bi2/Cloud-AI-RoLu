@@ -1,0 +1,12 @@
+✓ Pods hinter campus-api: {'campus-api-85fd6b5fb9-qd895': 15, 'campus-api-85fd6b5fb9-ct4b6': 15}
+✓ Frage von Pod campus-api-85fd6b5fb9-qd895: Status wartet_auf_bestaetigung {'werkzeug': 'raum_buchen', 'argumente': '{"raum": "O-108", "datum": "2026-11-06", "uhrzeit": "14:00", "name": "Testgruppe 1146"}'}
+✓ Sitzung lesen 10-mal: gefunden auf campus-api-85fd6b5fb9-ct4b6: 4, gefunden auf campus-api-85fd6b5fb9-qd895: 6
+    Bestätigung [409] von Pod campus-api-85fd6b5fb9-qd895: Die Sitzung wird gerade bearbeitet (Sperre). Später noch einmal versuchen.
+    Bestätigung [200] von Pod campus-api-85fd6b5fb9-qd895: Der Raum O-108 am 2026-11-06 um 14:00 Uhr wurde erfolgreich für die Testgruppe 1146 gebucht.
+✓ Zwei gleichzeitige Bestätigungen: Statuscodes [200, 409] (erwartet [200, 409])
+✓ Werkzeugergebnisse im Checkpoint, 6-mal gelesen: [1, 1, 1, 1, 1, 1] (erwartet jedes Mal 1, None = nicht gefunden)
+✓ Buchung in raum_frei sichtbar: 6 von 6 Abfragen
+✓ raum_buchen zweimal mit denselben Argumenten: Gebucht: O-108 am 2026-11-06 um 14:00 für Testgruppe 1146. Bestehende Buchung unverändert.
+✓ raum_buchen mit anderem Namen: Fehler: O-108 ist am 2026-11-06 um 14:00 belegt (gebucht von Testgruppe 1146). Freie Zeitf
+
+8 von 8 Prüfungen bestanden.

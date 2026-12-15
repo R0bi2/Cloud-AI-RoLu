@@ -1,0 +1,98 @@
+Name:             modell-d8fbf8469-ttfn9
+Namespace:        campus
+Priority:         0
+Service Account:  default
+Node:             cnai-control-plane/172.21.0.2
+Start Time:       Sun, 13 Dec 2026 16:26:07 +0100
+Labels:           app=modell
+                  pod-template-hash=d8fbf8469
+Annotations:      <none>
+Status:           Running
+IP:               10.244.0.37
+IPs:
+  IP:           10.244.0.37
+Controlled By:  ReplicaSet/modell-d8fbf8469
+Containers:
+  llama-server:
+    Container ID:  containerd://22d40883b0db574faf72940cab9f4960afe49b98746d1b8f3d7a6a822ba099cd
+    Image:         ghcr.io/ggml-org/llama.cpp:server-b12407
+    Image ID:      ghcr.io/ggml-org/llama.cpp@sha256:89fe93c2ef53ea2d09ca9f53db8878a8f57bb6b143eb63c76a9c218fb583b392
+    Port:          8080/TCP (http)
+    Host Port:     0/TCP (http)
+    Args:
+      --model
+      /models/qwen2.5-3b-instruct-q4_k_m.gguf
+      --alias
+      qwen2.5-3b-q4
+      --host
+      0.0.0.0
+      --port
+      8080
+      --parallel
+      4
+      --ctx-size
+      16384
+      --threads
+      4
+      --cache-type-k
+      f16
+      --cache-type-v
+      f16
+      --cache-ram
+      512
+      --jinja
+      --metrics
+    State:          Waiting
+      Reason:       CrashLoopBackOff
+    Last State:     Terminated
+      Reason:       OOMKilled
+      Exit Code:    137
+      Started:      Sun, 13 Dec 2026 16:26:41 +0100
+      Finished:     Sun, 13 Dec 2026 16:26:46 +0100
+    Ready:          False
+    Restart Count:  2
+    Limits:
+      cpu:     4
+      memory:  1Gi
+    Requests:
+      cpu:      2
+      memory:   1Gi
+    Liveness:   http-get http://:http/health delay=0s timeout=2s period=10s #success=1 #failure=3
+    Readiness:  http-get http://:http/health delay=0s timeout=2s period=5s #success=1 #failure=3
+    Startup:    http-get http://:http/health delay=0s timeout=2s period=5s #success=1 #failure=60
+    Environment:
+      LLAMA_API_KEY:  <set to the key 'LLM_API_KEY' in secret 'llm-key'>  Optional: false
+    Mounts:
+      /models from modelle (ro)
+      /var/run/secrets/kubernetes.io/serviceaccount from kube-api-access-xx4jc (ro)
+Conditions:
+  Type                        Status
+  PodReadyToStartContainers   True 
+  Initialized                 True 
+  Ready                       False 
+  ContainersReady             False 
+  PodScheduled                True 
+Volumes:
+  modelle:
+    Type:       PersistentVolumeClaim (a reference to a PersistentVolumeClaim in the same namespace)
+    ClaimName:  modelle
+    ReadOnly:   false
+  kube-api-access-xx4jc:
+    Type:                    Projected (a volume that contains injected data from multiple sources)
+    TokenExpirationSeconds:  3607
+    ConfigMapName:           kube-root-ca.crt
+    Optional:                false
+    DownwardAPI:             true
+QoS Class:                   Burstable
+Node-Selectors:              <none>
+Tolerations:                 node.kubernetes.io/not-ready:NoExecute op=Exists for 300s
+                             node.kubernetes.io/unreachable:NoExecute op=Exists for 300s
+Events:
+  Type     Reason     Age               From               Message
+  ----     ------     ----              ----               -------
+  Normal   Scheduled  41s               default-scheduler  Successfully assigned campus/modell-d8fbf8469-ttfn9 to cnai-control-plane
+  Normal   Pulled     7s (x3 over 41s)  kubelet            Container image "ghcr.io/ggml-org/llama.cpp:server-b12407" already present on machine
+  Normal   Created    7s (x3 over 41s)  kubelet            Created container: llama-server
+  Normal   Started    7s (x3 over 41s)  kubelet            Started container llama-server
+  Warning  Unhealthy  6s (x4 over 36s)  kubelet            Startup probe failed: HTTP probe failed with statuscode: 503
+  Warning  BackOff    1s (x5 over 25s)  kubelet            Back-off restarting failed container llama-server in pod modell-d8fbf8469-ttfn9_campus(1b855c49-47f5-4357-989f-dd094676ef31)
